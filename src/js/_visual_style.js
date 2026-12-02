@@ -94,7 +94,7 @@ function renderNasaHome(){
     modeButtons.forEach(function(b){var active=PICK.view===b.value;b.node.className=active?'on':'';b.node.setAttribute('aria-pressed',String(active));});
     types.style.display=PICK.view==='split'?'':'none';
     typeButtons.forEach(function(b){var active=PICK.split===b.value;b.node.className='seg'+(active?' on':'');b.node.setAttribute('aria-pressed',String(active));});
-    instructionText.textContent=PICK.view==='exam' ? '按当前试卷所含题型和标注分值计分，编程题在交卷后运行用例。倒计时在后台及关闭页面期间继续，到时收卷。改错按逐处核对计分，可自行编译自测。' : '整卷可选择即时批改或交卷后批改，包含编程题且不倒计时；题型专练逐题反馈。分值以当前试卷标注为准。';
+    instructionText.textContent=PICK.view==='exam' ? '按当前试卷所含题型和标注分值计分，编程题与Python程序填空、改错在交卷后按用例判分。倒计时在后台及关闭页面期间继续，到时收卷。C改错按题目标注的逐处规则计分。' : '整卷可选择即时批改或交卷后批改，包含编程题且不倒计时；题型专练逐题反馈。分值以当前试卷标注为准。';
     var left=emptyNode(options);
     if(PICK.view==='full')left.appendChild(fullPaperFeedbackControl());
     if(PICK.view==='split' && PICK.split==='random'){

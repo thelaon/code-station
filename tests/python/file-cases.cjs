@@ -1,0 +1,42 @@
+// Independently authored fixtures; no exam question text or assets are bundled.
+'use strict';
+const file=(name,data,encoding='utf8')=>({name,data:Buffer.from(data,encoding).toString('base64')});
+const binary=Buffer.from(Array.from({length:256},(_,i)=>i));
+const cases=[];
+function add(id,code,inputFiles,outputFiles,stdout='',extra={}){
+  cases.push({id,code,stdin:'',inputFiles,outputFiles,stdout,kind:'pass',status:'completed',exitCode:0,...extra});
+}
+add('utf8-input-stdout','from pathlib import Path\nprint(Path("input.txt").read_text(encoding="utf-8").strip())',[file('input.txt','中文素材\n')],undefined,'中文素材\n');
+add('input-without-final-newline','print(sum(map(int,open("input.txt").read().split())))',[file('input.txt','3 5 -2')],undefined,'6\n');
+add('chinese-input-output-name','from pathlib import Path\nPath("结果.txt").write_bytes(Path("气温.txt").read_bytes())',[file('气温.txt','中文文件名')],[file('结果.txt','中文文件名')]);
+add('large-input-512k','from pathlib import Path\nb=Path("input.bin").read_bytes()\nprint(len(b),b.count(120))',[file('input.bin','x'.repeat(524288))],undefined,'524288 524288\n');
+add('exact-input-1m','from pathlib import Path\nb=Path("素材.bin").read_bytes()\nprint(len(b),b[0],b[-1])',[file('素材.bin','x'.repeat(1048576))],undefined,'1048576 120 120\n');
+add('stdin-and-file','print(int(input())+int(open("input.txt").read()))',[file('input.txt','7')],undefined,'12\n',{stdin:'5\n'});
+add('utf8-output','with open("result.txt","w",encoding="utf-8",newline="") as f: f.write("中文结果\\n")',undefined,[file('result.txt','中文结果\n')]);
+add('gbk-read-write','s=open("input.txt",encoding="gbk").read()\nwith open("result.txt","w",encoding="gbk",newline="") as f: f.write(s+"结果")',[file('input.txt','d6d0cec4','hex')],[file('result.txt','d6d0cec4bde1b9fb','hex')]);
+add('utf8-bom','from pathlib import Path\ns=Path("input.txt").read_text(encoding="utf-8-sig")\nPath("result.txt").write_text(s,encoding="utf-8")',[file('input.txt','\ufeff数据')],[file('result.txt','数据')]);
+add('binary-roundtrip','from pathlib import Path\nPath("result.bin").write_bytes(Path("input.bin").read_bytes())',[file('input.bin',binary)],[file('result.bin',binary)]);
+add('empty-files','from pathlib import Path\nassert Path("input.txt").read_bytes()==b""\nPath("result.txt").write_bytes(b"")',[file('input.txt','')],[file('result.txt','')]);
+add('csv-quoted-newline','import csv\nwith open("input.csv",newline="",encoding="utf-8") as f: rows=list(csv.reader(f))\nwith open("result.txt","w",encoding="utf-8",newline="") as f: f.write(str(len(rows))+":"+rows[1][1])',[file('input.csv','id,name\r\n1,"中文,名字\n第二行"\r\n')],[file('result.txt','2:中文,名字\n第二行')]);
+add('unclosed-text-with-cycle','def keep(): pass\nf=open("result.txt","w",encoding="utf-8")\nf.write("缓冲内容")',undefined,[file('result.txt','缓冲内容')]);
+add('unclosed-binary-with-cycle','def keep(): pass\nf=open("result.bin","wb")\nf.write(bytes([0,255,128]))',undefined,[file('result.bin','00ff80','hex')]);
+add('unclosed-io-open','import io\ndef keep(): pass\nf=io.open("result.txt","w",encoding="utf-8")\nf.write("io.open")',undefined,[file('result.txt','io.open')]);
+add('cwd-changed-after-write','import os\nopen("result.txt","w").write("ok")\nos.chdir("..")',undefined,[file('result.txt','ok')]);
+add('missing-output','pass',undefined,[file('result.txt','ok')],'',{kind:'wrong_output',states:['missing']});
+add('directory-is-not-file','import os\nos.mkdir("result.txt")',undefined,[file('result.txt','ok')],'',{kind:'wrong_output',states:['missing']});
+add('wrong-file-bytes','open("result.txt","w").write("wrong")',undefined,[file('result.txt','ok')],'',{kind:'wrong_output'});
+add('file-newlines-remain-exact','open("result.txt","wb").write(b"a\\r\\n")',undefined,[file('result.txt','a\n')],'',{kind:'wrong_output'});
+add('exact-file-cap','open("result.bin","wb").write(b"x"*65536)',undefined,[file('result.bin','x'.repeat(65536))]);
+add('over-file-cap','open("result.bin","wb").write(b"x"*65537)',undefined,[file('result.bin','x')],'',{kind:'wrong_output',states:['too_large']});
+add('combined-file-cap','open("a.bin","wb").write(b"a"*40000)\nopen("b.bin","wb").write(b"b"*40000)',undefined,[file('a.bin','a'.repeat(40000)),file('b.bin','b')],'',{kind:'wrong_output',states:['present','too_large']});
+add('eight-files','from pathlib import Path\nfor i in range(8): Path(str(i)+".txt").write_bytes(str(i).encode())',undefined,Array.from({length:8},(_,i)=>file(i+'.txt',String(i))));
+add('nonzero-with-correct-file','open("result.txt","w").write("ok")\nraise SystemExit(7)',undefined,[file('result.txt','ok')],'',{kind:'runtime_error',exitCode:7});
+add('exception-with-file','open("result.txt","w").write("ok")\n1/0',undefined,[file('result.txt','ok')],'',{kind:'runtime_error',status:'runtime_error',exitCode:1});
+add('closed-standard-streams','import sys\nsys.stdout.close();sys.stderr.close()\nopen("result.txt","w").write("ok")',undefined,[file('result.txt','ok')]);
+add('symlink-is-not-output','import os\nos.symlink("/etc/hosts","result.txt")',undefined,[file('result.txt','ok')],'',{kind:'wrong_output',states:['missing'],browserOnly:true});
+add('workdir-replaced-by-file','import os\nos.chdir("/")\nos.rmdir("/station-files")\nopen("/station-files","w").write("not a directory")',undefined,[file('result.txt','ok')],'',{kind:'wrong_output',states:['missing'],browserOnly:true});
+add('workdir-replaced-by-symlink','import os\nos.chdir("/")\nos.rmdir("/station-files")\nos.mkdir("/tmp/elsewhere")\nopen("/tmp/elsewhere/result.txt","w").write("ok")\nos.symlink("/tmp/elsewhere","/station-files")',undefined,[file('result.txt','ok')],'',{kind:'wrong_output',states:['missing'],browserOnly:true});
+add('renamed-output','import os\nopen("tmp.txt","w").write("ok")\nos.rename("tmp.txt","result.txt")',undefined,[file('result.txt','ok')]);
+add('input-mutation-stays-local','from pathlib import Path\np=Path("input.txt")\nassert p.read_text()=="seed"\np.write_text("dirty")\nprint("ok")',[file('input.txt','seed')],undefined,'ok\n');
+add('file-output-keeps-existing-stdout-semantics','print("diagnostic")\nopen("result.txt","w").write("ok")',undefined,[file('result.txt','ok')],'diagnostic\n');
+module.exports={cases,file};

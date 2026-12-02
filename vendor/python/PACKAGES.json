@@ -1,0 +1,195 @@
+{
+  "runtime": "Pyodide 0.29.3",
+  "python": "3.13.2",
+  "records": [
+    {
+      "id": "sqlite3",
+      "version": "1.0.0",
+      "resource": "res-py-addon-sqlite3",
+      "file": "sqlite3-1.0.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+      "sha256": "aab7214b987a3803fca283a8221e4b9d3274abc05d0cf506ea1a2ae7e09e3bf0",
+      "bytes": 566301,
+      "package": {
+        "name": "sqlite3",
+        "version": "1.0.0",
+        "file_name": "sqlite3-1.0.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+        "sha256": "aab7214b987a3803fca283a8221e4b9d3274abc05d0cf506ea1a2ae7e09e3bf0",
+        "depends": [],
+        "imports": [
+          "sqlite3",
+          "_sqlite3"
+        ],
+        "install_dir": "site",
+        "package_type": "cpython_module",
+        "unvendored_tests": false
+      }
+    },
+    {
+      "id": "lzma",
+      "version": "1.0.0",
+      "resource": "res-py-addon-lzma",
+      "file": "lzma-1.0.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+      "sha256": "2489604bcd9446eb1a40be1fcd8a989d0985499a0cb350fc6593aa626b27a05e",
+      "bytes": 75713,
+      "package": {
+        "name": "lzma",
+        "version": "1.0.0",
+        "file_name": "lzma-1.0.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+        "sha256": "2489604bcd9446eb1a40be1fcd8a989d0985499a0cb350fc6593aa626b27a05e",
+        "depends": [],
+        "imports": [
+          "lzma",
+          "_lzma"
+        ],
+        "install_dir": "site",
+        "package_type": "cpython_module",
+        "unvendored_tests": false
+      }
+    },
+    {
+      "id": "tzdata",
+      "version": "2025.3",
+      "resource": "res-py-addon-tzdata",
+      "file": "tzdata-2025.3-py2.py3-none-any.whl",
+      "sha256": "39db9ad12044be29b71e3ab24b905956fca75ae6fb25f9bc2062043c293d0f50",
+      "bytes": 348521,
+      "package": {
+        "name": "tzdata",
+        "version": "2025.3",
+        "file_name": "tzdata-2025.3-py2.py3-none-any.whl",
+        "sha256": "39db9ad12044be29b71e3ab24b905956fca75ae6fb25f9bc2062043c293d0f50",
+        "depends": [],
+        "imports": [
+          "tzdata"
+        ],
+        "install_dir": "site",
+        "package_type": "package",
+        "unvendored_tests": false
+      }
+    },
+    {
+      "id": "numpy",
+      "version": "2.2.5",
+      "resource": "res-py-addon-numpy",
+      "file": "numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl",
+      "sha256": "6eaab6a7bb658d71ebe702911a3deab715323642462eb41b65565ca6a7cc23f1",
+      "bytes": 3103966,
+      "package": {
+        "name": "numpy",
+        "version": "2.2.5",
+        "file_name": "numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl",
+        "sha256": "6eaab6a7bb658d71ebe702911a3deab715323642462eb41b65565ca6a7cc23f1",
+        "depends": [],
+        "imports": [
+          "numpy"
+        ],
+        "install_dir": "site",
+        "package_type": "package",
+        "unvendored_tests": false
+      }
+    },
+    {
+      "id": "jieba",
+      "version": "0.42.1",
+      "resource": "res-py-addon-jieba",
+      "file": "jieba-0.42.1-py3-none-any.whl",
+      "sha256": "6fa43bbdda63a433ca936a51a2874201ba8e354b3ffb13770ac4bafbd90e99c6",
+      "bytes": 7284828,
+      "package": {
+        "name": "jieba",
+        "version": "0.42.1",
+        "file_name": "jieba-0.42.1-py3-none-any.whl",
+        "sha256": "6fa43bbdda63a433ca936a51a2874201ba8e354b3ffb13770ac4bafbd90e99c6",
+        "depends": [],
+        "imports": [
+          "jieba"
+        ],
+        "install_dir": "site",
+        "package_type": "package",
+        "unvendored_tests": false
+      },
+      "dictionarySha256": "7197c3211ddd98962b036cdf40324d1ea2bfaa12bd028e68faa70111a88e12a8"
+    },
+    {
+      "id": "jieba-small",
+      "version": "0.42.1-small",
+      "resource": "res-py-addon-jieba-small",
+      "file": "dict.txt.small",
+      "sha256": "479cf8cc37e78bc908ae330d9153375547d4ff7f7d03a1ac4d4908d3677ff664",
+      "bytes": 1552161,
+      "dictionarySha256": "479cf8cc37e78bc908ae330d9153375547d4ff7f7d03a1ac4d4908d3677ff664",
+      "requires": [
+        "jieba"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "sqlite3",
+      "source": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/sqlite3-1.0.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+      "sha256": "aab7214b987a3803fca283a8221e4b9d3274abc05d0cf506ea1a2ae7e09e3bf0",
+      "resource": "vendor/python/addon-sqlite3.gz"
+    },
+    {
+      "id": "lzma",
+      "source": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/lzma-1.0.0-cp313-cp313-pyodide_2025_0_wasm32.whl",
+      "sha256": "2489604bcd9446eb1a40be1fcd8a989d0985499a0cb350fc6593aa626b27a05e",
+      "resource": "vendor/python/addon-lzma.gz"
+    },
+    {
+      "id": "tzdata",
+      "source": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/tzdata-2025.3-py2.py3-none-any.whl",
+      "sha256": "39db9ad12044be29b71e3ab24b905956fca75ae6fb25f9bc2062043c293d0f50",
+      "resource": "vendor/python/addon-tzdata.gz"
+    },
+    {
+      "id": "numpy",
+      "source": "https://cdn.jsdelivr.net/pyodide/v0.29.3/full/numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl",
+      "sha256": "6eaab6a7bb658d71ebe702911a3deab715323642462eb41b65565ca6a7cc23f1",
+      "resource": "vendor/python/addon-numpy.gz"
+    },
+    {
+      "id": "jieba",
+      "source": "https://pypi.org/project/jieba/0.42.1/",
+      "sha256": "6fa43bbdda63a433ca936a51a2874201ba8e354b3ffb13770ac4bafbd90e99c6",
+      "resource": "vendor/python/addon-jieba.gz"
+    },
+    {
+      "id": "jieba-small",
+      "source": "https://raw.githubusercontent.com/fxsjy/jieba/v0.42.1/extra_dict/dict.txt.small",
+      "sha256": "479cf8cc37e78bc908ae330d9153375547d4ff7f7d03a1ac4d4908d3677ff664",
+      "resource": "vendor/python/addon-jieba-small.gz"
+    }
+  ],
+  "jiebaOmitted": [
+    "jieba/lac_small/creator.py",
+    "jieba/lac_small/word.dic",
+    "jieba/lac_small/__init__.py",
+    "jieba/lac_small/predict.py",
+    "jieba/lac_small/model_baseline/gru_2.w_0",
+    "jieba/lac_small/model_baseline/fc_3.w_0",
+    "jieba/lac_small/model_baseline/fc_4.b_0",
+    "jieba/lac_small/model_baseline/fc_0.w_0",
+    "jieba/lac_small/model_baseline/word_emb",
+    "jieba/lac_small/model_baseline/fc_1.w_0",
+    "jieba/lac_small/model_baseline/gru_3.w_0",
+    "jieba/lac_small/model_baseline/fc_2.w_0",
+    "jieba/lac_small/model_baseline/fc_4.w_0",
+    "jieba/lac_small/model_baseline/gru_1.w_0",
+    "jieba/lac_small/model_baseline/gru_2.b_0",
+    "jieba/lac_small/model_baseline/fc_1.b_0",
+    "jieba/lac_small/model_baseline/crfw",
+    "jieba/lac_small/model_baseline/fc_2.b_0",
+    "jieba/lac_small/model_baseline/gru_3.b_0",
+    "jieba/lac_small/model_baseline/gru_0.b_0",
+    "jieba/lac_small/model_baseline/fc_3.b_0",
+    "jieba/lac_small/model_baseline/gru_0.w_0",
+    "jieba/lac_small/model_baseline/fc_0.b_0",
+    "jieba/lac_small/model_baseline/gru_1.b_0",
+    "jieba/lac_small/tag.dic",
+    "jieba/lac_small/nets.py",
+    "jieba/lac_small/utils.py",
+    "jieba/lac_small/reader_small.py"
+  ],
+  "jiebaSourceTarSha256": "055ca12f62674fafed09427f176506079bc135638a14e23e25be909131928db2"
+}

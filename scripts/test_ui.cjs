@@ -1,5 +1,5 @@
 const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{pathToFileURL}=require('url');
-const {chromium}=require(process.env.CQUIZ_PLAYWRIGHT||'playwright');const root=path.resolve(__dirname,'..'),url=pathToFileURL(path.resolve(process.argv[2]||path.join(root,'做题器.html'))).href;
+const {chromium}=require(process.env.CQUIZ_PLAYWRIGHT||'playwright');const root=path.resolve(__dirname,'..'),url=pathToFileURL(path.resolve(process.argv[2]||path.join(root,'代码航站.html'))).href;
 function fixture(){return {format:'cquiz-choice-pack',version:1,id:'ui-test',title:'UI test',source:'Synthetic UI fixture',revision:1,papers:[{id:'dated',year:2026,title:'Dated',code:'A',pointsPerQuestion:1,questions:questions(7)},{id:'undated',year:null,title:'Undated',code:'B',pointsPerQuestion:1,questions:questions(137)}]};}
 function questions(n){return Array.from({length:n},(_,i)=>({num:i+1,stem:'Synthetic '+(i+1),options:{A:'a',B:'b',C:'c',D:'d'},answer:'A',topic:'test',tags:['test'],analysis:'test'}));}
 const report={checks:[],layouts:[],errors:[]};

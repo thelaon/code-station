@@ -1,0 +1,66 @@
+{
+  "runtime": "Pyodide 0.29.3",
+  "python": "3.13.2",
+  "npm": {
+    "tarball": "https://registry.npmjs.org/pyodide/-/pyodide-0.29.3.tgz",
+    "integrity": "sha512-22UBuhOJawj7vKUnS7/F3xK+515LJdjiMAHoCfuS6/PbHiOrSQVnYwDe+2sbVwiOZ3sMMexdXICew6NqOMQGgA==",
+    "sha256": "924f3167d6bf5e553bda392615eaa82edd82a9cffc32a1cc49853a926b148c5c"
+  },
+  "resources": {
+    "vendor/python/pyodide.asm.wasm.gz": {
+      "sha256": "c2dad9265b2929baf261097d4ad86635286d9015a11ac8ae74ac4f154771bdd4",
+      "uncompressed_sha256": "e2f4ee75b325e35eb31bfb8c613d4dd5098f5502c156a97847686875b5025480",
+      "uncompressed_bytes": 8647684
+    },
+    "vendor/python/python_stdlib.zip.gz": {
+      "sha256": "78fa1804373a60d488e8790db9855dc5545cd4eca7ce6710368720b1328ca07c",
+      "uncompressed_sha256": "4298b6ee445cb724c3973437da47789752b9e6ff4e26619026b283ec801fc46b",
+      "uncompressed_bytes": 2423989
+    },
+    "vendor/python/pyodide-lock.json.gz": {
+      "sha256": "f1fb709e70d097eba0df407a12d5d070186fcddf9b8cddead541081bbfd4e2a1",
+      "uncompressed_sha256": "3256ffc76388de0e37f4b34d42ab484268d1afc675179ff97b2a5bb14f84ccac",
+      "uncompressed_bytes": 120010
+    },
+    "vendor/python/pyodide.js.gz": {
+      "sha256": "c8037940dcc01f3a31e8c791d4de9d1a221753d6d103a772ff220186eea0a5af",
+      "uncompressed_sha256": "718d40f1c015dd25ec724cc8fc4e2325d6a45a92ae225121ff6953f224a16f72",
+      "uncompressed_bytes": 18597
+    },
+    "vendor/python/pyodide.asm.js.gz": {
+      "sha256": "6c66ebcf3f3bbbf836a312668f468ff0faca94a6c1d27de7f584df079a34a347",
+      "uncompressed_sha256": "1263f02b5b26099b96112378156f242dd98b39a8201ba7765e5fe3d455c5ce91",
+      "uncompressed_bytes": 1074322
+    },
+    "vendor/python/addon-sqlite3.gz": {
+      "sha256": "a64975e8a826811eb2c945eece8381cec7f00031e9bd63abf110e235319e2bfb",
+      "uncompressed_sha256": "aab7214b987a3803fca283a8221e4b9d3274abc05d0cf506ea1a2ae7e09e3bf0",
+      "uncompressed_bytes": 566301
+    },
+    "vendor/python/addon-lzma.gz": {
+      "sha256": "072ae221a1f42335f29ad393a5dfbe7ad36e1da4ccf80fcc1bad4c78c0868e1b",
+      "uncompressed_sha256": "2489604bcd9446eb1a40be1fcd8a989d0985499a0cb350fc6593aa626b27a05e",
+      "uncompressed_bytes": 75713
+    },
+    "vendor/python/addon-tzdata.gz": {
+      "sha256": "74e0b93570595c8730fc43077a6d887c3c2122988ca8cda5e9b9274d6a387aeb",
+      "uncompressed_sha256": "39db9ad12044be29b71e3ab24b905956fca75ae6fb25f9bc2062043c293d0f50",
+      "uncompressed_bytes": 348521
+    },
+    "vendor/python/addon-numpy.gz": {
+      "sha256": "aea93272e2f72c9c067a973a25a89ff613c9951f0f246718a5ebc1751158db30",
+      "uncompressed_sha256": "6eaab6a7bb658d71ebe702911a3deab715323642462eb41b65565ca6a7cc23f1",
+      "uncompressed_bytes": 3103966
+    },
+    "vendor/python/addon-jieba.gz": {
+      "sha256": "22e90ce343eecb046f8bcdb93e225586275baf19c4b0426e2169583a7d57839b",
+      "uncompressed_sha256": "6fa43bbdda63a433ca936a51a2874201ba8e354b3ffb13770ac4bafbd90e99c6",
+      "uncompressed_bytes": 7284828
+    },
+    "vendor/python/addon-jieba-small.gz": {
+      "sha256": "13a76fad4a271fa64200aa6ede1e83505b2227fbdcc277b578b77766f03ac7fc",
+      "uncompressed_sha256": "479cf8cc37e78bc908ae330d9153375547d4ff7f7d03a1ac4d4908d3677ff664",
+      "uncompressed_bytes": 1552161
+    }
+  }
+}

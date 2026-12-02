@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{pathToFileURL}=require('node:url');
 const {chromium}=require('./browser-tools.cjs'),root=path.resolve(__dirname,'..');
-const html=path.resolve(process.env.CQUIZ_APP||path.join(root,'做题器.html')),channel=process.argv[2]||'msedge';
+const html=path.resolve(process.env.CQUIZ_APP||path.join(root,'代码航站.html')),channel=process.argv[2]||'msedge';
 const report={channel,htmlSha256:crypto.createHash('sha256').update(fs.readFileSync(html)).digest('hex'),rows:[],errors:[],network:[]};
 const jobs=[];
 for(const type of ['float','double','long double'])for(const nested of [false,true])for(const pointer of [false,true]){

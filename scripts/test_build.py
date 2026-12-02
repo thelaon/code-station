@@ -64,6 +64,9 @@ class BuildTests(unittest.TestCase):
     def test_vendor_inventory_required(self):
         p=self.root/'licenses/components.json';data=json.loads(p.read_text('utf-8'));data['components']=[item for item in data['components'] if item['id']!='libc'];p.write_text(json.dumps(data),encoding='utf-8')
         with self.assertRaisesRegex(ValueError,'every bundled vendor file'):self.mod.build(self.root/'incomplete.html')
+    def test_python_resources_require_reviewed_pins(self):
+        p=self.root/'vendor/python/pyodide.js.gz';p.write_bytes(p.read_bytes()+b'changed')
+        with self.assertRaisesRegex(ValueError,'Python compressed resource fingerprint mismatch'):self.mod.build(self.root/'changed-python.html')
     def test_wabt_supplement_required(self):
         p=self.root/'licenses/WABT-THIRD-PARTY-NOTICES.txt';p.write_bytes(p.read_bytes()+b'changed')
         with self.assertRaisesRegex(ValueError,'Supplemental WABT notice fingerprint mismatch'):self.mod.build(self.root/'stale-notice.html')

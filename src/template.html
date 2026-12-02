@@ -463,6 +463,8 @@
 ====CQ-BOOTSTRAP====
 </script>
 <script>
+// Runtime resources follow this script; restoration must wait until they are parsed.
+function startApplication(){
 CQStorage.start(function(){
 "use strict";
 
@@ -979,6 +981,7 @@ function blankOk(input, cands, context){
 }
 
 function gradeBlank(q, ansMap){
+  if(q.language==='python')throw new Error('Python 程序填空须运行判分，不能按参考字符串评分。');
   if(q.normal)return gradeObjectiveBlank(q,ansMap);
   var out = [];
   for(var i=0;i<q.blankNums.length;i++){
@@ -994,6 +997,11 @@ function assertBlankSnapshots(s){
     var o=splitKey(k);
     if(!o.blank) return;
     var q=findB(o.pid,o.num),got=s.bsnap[k],ans=s.bans&&s.bans[k];
+    if(q&&q.language==='python'){
+      var result=s.exerciseResults&&s.exerciseResults[k];
+      if(!result||result.language!=='python'||typeof result.good!=='boolean'||got!==PythonExercises.credited(q,result))throw new Error('Python 填空的运行记录与分数不一致（'+k+'），原备份保留，未导入记录。');
+      return;
+    }
     if(!q || !Number.isInteger(got) || got< -1 || got>q.blankNums.length ||
       (got!==-1 && gradeBlank(q,ans||{}).filter(Boolean).length!==got)){
       throw new Error('旧填空判分与当前规则不一致（'+k+'），未导入任何记录；请保留原备份，并在当前版本重新作答。');
@@ -1482,8 +1490,8 @@ function timedExamAwaitingGrade(s){
   return isTimedExam(s)&&!s.done&&Number.isFinite(s.exam.submittedAt);
 }
 function abandonExam(){
-  if(!isExam()||SESSION.done||EXAM_GRADING===SESSION||timedExamAwaitingGrade(SESSION))return;
-  if(!confirm('放弃本场试卷？本场答案将删除，不生成成绩，也不计入复习和统计。'))return;
+  if(!isExam()||SESSION.done||EXAM_GRADING===SESSION||timedExamAwaitingGrade(SESSION)&&!SESSION.exam.reviewRequired)return;
+  if(!confirm('放弃本场试卷？本场答案将删除，不生成成绩，也不计入复习和统计。'+(SESSION.exam.reviewRequired?'如需保留答卷，请先导出待复核答卷。':'')))return;
   try{var writes={};writes[LSKEY.session]='null';writes[LSKEY.blanks]='null';commitPackStorage(writes);}catch(e){alert('未能放弃考试，原答卷保留：'+e.message);return;}
   SESSION=null;
   cancelAutoNext();stopTick();if(EXAM_TIMER)clearInterval(EXAM_TIMER);EXAM_TIMER=null;
@@ -1554,6 +1562,8 @@ function gradeExam(st){
   var blanks={}, fixes={};
   st.order.forEach(function(o){
     var key=qid(o.pid,o.num);
+    var py=PythonExercises.question(o);
+    if(py){var record=(st.exerciseResults||{})[key];if(record){if(o.blank)blanks[key]=PythonExercises.credited(py,record);else fixes[fxid(o.pid,o.num)]=PythonExercises.fixRecord(py,record);}return;}
     if(o.blank){
       var q=examBlank(o), ans=(st.bans || {})[key] || {};
       if(!q.blankNums.some(function(n){return String(ans[n] || '').trim();})) return;
@@ -1572,7 +1582,7 @@ function gradeExam(st){
 async function finishExam(reason){
   if(!isExam() || SESSION.done || EXAM_GRADING===SESSION) return false;
   var st=SESSION, timedOut=isTimedExam(st)&&Date.now()>=st.exam.deadline;
-  var hasPrograms=st.order.some(function(o){return o.program;});
+  var hasPrograms=st.order.some(function(o){return o.program||PythonExercises.question(o);});
   stopTick();
   if(hasPrograms){
     if(isTimedExam(st)){
@@ -1583,11 +1593,12 @@ async function finishExam(reason){
       if(EXAM_TIMER)clearInterval(EXAM_TIMER);EXAM_TIMER=null;
       if(!save(LSKEY.session,st)){renderPractice();return false;}
     }
-    EXAM_GRADING=st;var view=viewEl(),notice=el('div','warn exam-grading-status','正在统一批改编程题，请稍候…');notice.setAttribute('role','status');view.parentNode.insertBefore(notice,view);view.inert=true;
-    try{var programs=await gradeDeferredPrograms(st);if(SESSION!==st)return false;st.programs=programs;}
-    catch(e){alert('编程题批改暂未完成，答卷已保留，请稍后重试批改：'+e.message);if(timedExamAwaitingGrade(st))renderPractice();return false;}
+    EXAM_GRADING=st;var view=viewEl(),notice=el('div','warn exam-grading-status','正在统一批改程序题，请稍候…');notice.setAttribute('role','status');view.parentNode.insertBefore(notice,view);view.inert=true;
+    try{var programs=await gradeDeferredPrograms(st),exercises=await PythonExercises.gradePaper(st);if(SESSION!==st)return false;st.programs=programs;st.exerciseResults=exercises;}
+    catch(e){if(e.name==='ExerciseReviewError'){st.exam.reviewRequired=true;st.exam.reviewMessage=PythonExerciseRules.clip(e.message);save(LSKEY.session,st);}alert('程序题批改暂未完成，答卷已保留，请稍后重试批改：'+e.message);if(timedExamAwaitingGrade(st))renderPractice();return false;}
     finally{EXAM_GRADING=null;view.inert=false;notice.remove();if(SESSION===st&&!st.done&&!timedExamAwaitingGrade(st))startTick(document.querySelector('.practice-timer'),null);}
   }
+  delete st.exam.reviewRequired;delete st.exam.reviewMessage;
   var grades=gradeExam(st);
   st.bsnap=grades.blanks; st.fix=grades.fixes;
   st.exam.reason=st.exam.submitReason || (timedOut ? 'timeout' : reason);
@@ -1616,7 +1627,9 @@ function reviewQuestion(i){
 function renderExamPractice(){
   var o=SESSION.order[SESSION.idx], key=qid(o.pid,o.num), locked=SESSION.done, pending=timedExamAwaitingGrade(SESSION);
   var left=el('div'), side=null, extra=el('span'), sub='';
-  if(o.program){
+  var pythonQuestion=PythonExercises.question(o);
+  if(pythonQuestion){var pyParts=PythonExercises.render(o,pythonQuestion,true);left=pyParts.main;side=pyParts.side;sub=PythonExercises.rule(pythonQuestion);}
+  else if(o.program){
     var pq=findP(o.pid,o.num);left=renderDeferredProgram(o,pq);sub='本题 '+fmtScore(programPoints(pq))+' 分 · 交卷后核对用例';
   }else if(o.fix){
     var fq=findF(o.pid,o.num), parts=FixEngine.renderExam(o,fq);
@@ -2123,7 +2136,8 @@ function renderPracticeShell(main, side, opt){
   bf.classList.add('practice-finish');
   if(isExam())finish.classList.add('exam-finish-group');
   finish.appendChild(bf);
-  if(isExam()&&!st.done&&!timedExamAwaitingGrade(st)){var abandon=btn(isTimedExam()?'放弃考试':'放弃试卷',abandonExam);abandon.classList.add('exam-abandon');finish.insertBefore(abandon,bf);}
+  if(isExam()&&!st.done&&st.exam.reviewRequired){finish.appendChild(btn('导出待复核答卷',exportData));finish.appendChild(el('p','note','需要复核：'+st.exam.reviewMessage+'。答卷保留，未生成成绩；可导出后放弃本场。'));}
+  if(isExam()&&!st.done&&(!timedExamAwaitingGrade(st)||st.exam.reviewRequired)){var abandon=btn(isTimedExam()?'放弃考试':'放弃试卷',abandonExam);abandon.classList.add('exam-abandon');finish.insertBefore(abandon,bf);}
 
   var sheetHeading=el('h2',null,'答题卡');
   sheetHeading.id='practice-answer-card';
@@ -2383,6 +2397,7 @@ function renderBlankPractice(cur, q, at){
 
 function renderPractice(){
   var x=window.scrollX||0,y=window.scrollY||0;
+  PythonExercises.leave();
   var result=renderPracticeContent();
   if(VIEW==='practice')window.scrollTo(x,y);
   return result;
@@ -2397,6 +2412,8 @@ function renderPracticeContent(){
   cur = SESSION.order[SESSION.idx];
   if(cur.program)return renderProgramPractice(cur,findP(cur.pid,cur.num));
   ProgrammingPage.leave();
+  var pythonQuestion=PythonExercises.question(cur);
+  if(pythonQuestion){var pyParts=PythonExercises.render(cur,pythonQuestion,false);return renderPracticeShell(pyParts.main,pyParts.side,{sub:PythonExercises.rule(pythonQuestion)});}
   if(cur.blank){
     var bq = findB(cur.pid, parseInt(String(cur.num).slice(1),10));
     if(!bq){ SESSION.idx = Math.min(SESSION.idx+1, SESSION.order.length-1); return renderPractice(); }
@@ -2765,7 +2782,7 @@ function renderResult(){
   left.appendChild(el('h2', null, papLabel(report.pid) + (isExam(report) ? (isTimedExam(report)?' · 考试成绩':' · 整卷成绩') : ' · 练习成绩')));
   if(isExam(report)) left.appendChild(el('div','info',
     (report.exam.reason==='timeout' ? '考试时间到，已自动交卷。' : '已交卷。')+
-    '本场答案与成绩已锁定。改错按逐处核对计分，未作编译运行验证。'));
+    '本场答案与成绩已锁定。评分方式以各题说明为准。'));
   var box = el('div','stat');
   [['得分', st.score.toFixed(1) + ' / ' + st.full.toFixed(1)],
     [isExam(report) ? '得分率' : '正确率', (isExam(report) ? (st.full ? 100*st.score/st.full : 0).toFixed(1) :
@@ -3291,6 +3308,9 @@ else go('home');
 if(isExam() && !SESSION.done){armExam();paintExamClock();}
 
 });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startApplication,{once:true});
+else startApplication();
 </script>
 
 

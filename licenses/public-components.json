@@ -1,5 +1,5 @@
 {
-  "scope": "以下组件用于本机编译与运行 C 程序，权利归各自权利人，适用各自许可证。许可原文和对应源码可在本页离线查看、保存。",
+  "scope": "以下组件用于本机离线编译与运行 C、Python 程序，权利归各自权利人，适用各自许可证。许可原文和 C 对应源码可在本页离线查看、保存。",
   "project": {
     "development": "由 thelaon 发起和维护，使用生成式 AI 辅助开发。",
     "scope": "自有可许可部分采用 MIT；第三方组件及其派生修改按各自许可处理，导入题库不在本项目授权范围内。",
@@ -11,6 +11,8 @@
     "libc": "基于 44670/tcc-wasm 的 C 运行库，包含本项目修改。对应源码及适用许可随附于源码包。",
     "headers": "来自 44670/tcc-wasm 的标准头文件及本项目配套修改；保留文件自身的版权、许可和例外。",
     "runtime": "基于 44670/tcc-wasm 的浏览器运行桥，包含本项目修改。对应源码及修改说明随附于源码包。",
-    "softfloat": "Berkeley SoftFloat 3e，binary128 运算与转换。源码及原许可随包提供。"
+    "softfloat": "Berkeley SoftFloat 3e，binary128 运算与转换。源码及原许可随包提供。",
+    "python": "Pyodide 0.29.3 官方 npm 发行包内的未修改运行文件，仅作 gzip 压缩；内置 CPython 3.13.2。MPL 2.0 与 CPython 许可原文随页提供。源码入口 https://github.com/pyodide/pyodide/tree/0.29.3 和 https://github.com/python/cpython/tree/v3.13.2。",
+    "python-packages": "固定Pyodide 0.29.3官方可选轮子；jieba0.42.1传统模块按未修改源码封装，省略Paddle模型，附安装元数据、RECORD与MIT许可。来源与指纹见vendor/python/PACKAGES.json。"
   }
 }

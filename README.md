@@ -1,16 +1,16 @@
 # 代码航站 · Code Station
 
-离线运行的编程练习工具。支持导入题包、练习、模拟考试、复习、统计和本机C程序运行，无需账号、服务器或模型API。
+离线运行的编程练习工具。支持导入题包、练习、模拟考试、复习、统计和本机 C、Python 程序运行，无需账号、服务器或模型 API。
 
 ## 下载与使用
 
-当前版本为 **v0.2.3.1**。
+当前版本为 **v0.3.0**，支持 C、Python 练习与考试。完整操作见 [使用说明](docs/发行版使用说明.md)，包括文件题路径、判分、考试恢复与备份迁移；Python 详细范围见 [Python 说明](docs/PYTHON.md)，本次变化见 [v0.3.0 更新说明](docs/RELEASE-NOTES-v0.3.0.md)。
 
-1. 下载并解压 `code-station-v0.2.3.1.zip`。[GitHub Releases](https://github.com/thelaon/code-station/releases)
-2. 双击“做题器.html”。在「题库管理」中选择 JSON 题包，审阅后确认导入。
-3. 可先导入随附“示例题包/示例题库.json”体验；顶部“?”提供完整说明。
+1. 解压 v0.3.0 发行包。历史公开版本及后续更新见 [GitHub Releases](https://github.com/thelaon/code-station/releases)。
+2. 双击“代码航站.html”。在「题库管理」中选择 JSON 题包，审阅后确认导入。
+3. 可先导入随附“示例题包/示例题库.json”，或“示例题包/Python示例题库.json”体验；顶部“?”提供完整说明。
 
-页面不预装题目。随附示例由本项目独立编写，共5卷27题，含六种题型、两张插图和连续小问，不是考试真题；详见[示例说明](examples/demo-bank/README.md)。Word、PDF和ZIP不能直接作为题包导入。
+页面不预装题目。通用示例5卷27题，含六种题型、两张插图和连续小问；新增Python示例3卷13题，覆盖基础、文件、部分分、SQLite、压缩、时区、分词和NumPy。示例由本项目独立编写，不是考试真题；详见[通用示例](examples/demo-bank/README.md)与[Python示例](examples/demo-bank/Python示例说明.md)。Word、PDF和ZIP不能直接作为题包导入。
 
 ## 功能与数据
 
@@ -21,7 +21,7 @@
 
 数据保存在当前浏览器。题库、学习记录、代码草稿需要分别备份；恢复时先恢复题库。升级保留数据，移动HTML、换浏览器或清理浏览器数据前请先备份。复制HTML不会带走浏览器记录。
 
-[使用说明](docs/发行版使用说明.md) · [v0.2.3.1 更新公告](docs/RELEASE-NOTES-v0.2.3.1.md)
+[使用说明](docs/发行版使用说明.md) · [v0.3.0 更新说明](docs/RELEASE-NOTES-v0.3.0.md)
 
 ## 从源码构建
 
@@ -31,10 +31,10 @@ Python 3.9+，只使用标准库：
 python build.py
 ```
 
-输出`dist/代码航站.html`及同名构建清单。发行源码默认使用`public`配置，根目录“做题器.html”也是公众界面。需要完整诊断信息时，可显式指定`--profile development`；本地私人开发目录可使用不同默认配置，以build-manifest.json为准。
+输出`dist/代码航站.html`及同名构建清单。发行源码默认使用`public`配置，根目录“代码航站.html”也是公众界面。需要完整诊断信息时，可显式指定`--profile development`；本地私人开发目录可使用不同默认配置，以build-manifest.json为准。
 
 ```text
-python build.py --profile public --output 做题器.html
+python build.py --profile public --output 代码航站.html
 python scripts/prepare_release.py
 ```
 
@@ -45,13 +45,15 @@ python scripts/prepare_release.py
 成品检查需要Node；浏览器检查另需可选Playwright和桌面浏览器，不属于应用运行依赖。
 
 ```text
-python scripts/check.py --html 做题器.html --node node
+python scripts/check.py --html 代码航站.html --node node
 python scripts/test_build.py
-node scripts/test_public_release.cjs 做题器.html
-node scripts/test_demo_bank.cjs 做题器.html
+node scripts/test_public_release.cjs 代码航站.html
+node scripts/test_demo_bank.cjs 代码航站.html
 ```
 
 运行环境、回归范围和其他检查见[CHECKS.md](CHECKS.md)。浏览器检查使用隔离的合成数据，不修改使用者记录。
+
+Python 全量入口为 `node scripts/test_python_full.cjs msedge` 和 `node scripts/test_python_full.cjs chrome`。运行前将 `CQUIZ_PREVIOUS` 设置为真实旧版发行 HTML；可用 `CQUIZ_REPORT_DIR` 指定结果目录，`CQUIZ_PLAYWRIGHT` 指定 Playwright 模块。固定用例位于 `tests/python/runtime-cases.json`。
 
 ## 许可与版权反馈
 

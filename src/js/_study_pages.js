@@ -274,7 +274,7 @@ function renderStudyStats(){
   }
   columns.appendChild(exams);page.appendChild(columns);
   var note=el('details','study-notes');note.appendChild(el('summary',null,'统计口径与记录管理'));
-  note.appendChild(el('p','tip','累计作答按提交计次；改选不重复计数，重做后再次提交会累计。待复习指尚未连续答对 '+SET.needCorrect+' 次的题。考试成绩保存交卷时的答卷，查看不会重新计分或改变复习计划。'));
+  note.appendChild(el('p','tip','每次提交计为一次作答；改选不重复计数，重做后再提交会重新计次。待复习指尚未连续答对 '+SET.needCorrect+' 次的题。考试成绩保存交卷时的答卷，查看不会重新计分或改变复习计划。'));
   var fb=el('div','footbar');fb.appendChild(btn('导出学习记录',exportData));fb.appendChild(btn('导入学习记录',importData));note.appendChild(fb);page.appendChild(note);
   v.appendChild(page);$('#foot').textContent=footText('学习记录与考试成绩保存在本机，可导出备份。');
 }
@@ -296,7 +296,7 @@ function renderStudyReview(){
   var deck=el('div','study-review-deck');deck.setAttribute('role','group');deck.setAttribute('aria-label','复习试卷');card.appendChild(deck);
   function launch(max){
     if(!selectedKeys.length)return;
-    if(SESSION && !SESSION.done && !confirm('开始复习将替换当前未完成的练习，已记记录仍保留。继续吗？'))return;
+    if(SESSION && !SESSION.done && !confirm('开始复习将替换当前未完成的练习，已保存的记录会保留。继续吗？'))return;
     var order=shuffle(selectedKeys.slice());if(max>0)order=order.slice(0,max);
     SESSION=newSession((RV.paper?papLabel(RV.paper):'集中复习')+' · '+order.length+' 题',order.map(function(k){return toOrder(splitKey(k));}),RV.mode==='marks'?'mark':'review');go2practice();
   }
@@ -417,7 +417,7 @@ function renderTopicPicker(){
   var numberLabel=el('label',null,'题量 '),number=el('input');number.type='number';number.min='0';number.max=String(homeQuestionCount());number.step='1';number.value=String(PICK.topicN||0);number.setAttribute('aria-label','知识点练习题量，0为全部');numberLabel.appendChild(number);row.appendChild(numberLabel);
   var start=btn('开始知识点练习',function(){
     var n=Number(number.value);if(!Number.isInteger(n)||n<0||n>homeQuestionCount()){alert('请输入0至'+homeQuestionCount()+'的整数题量，0为全部。');return;}
-    if(SESSION && !SESSION.done && !confirm('开始知识点练习会替换当前未完成的练习，已记记录仍保留。继续吗？'))return;
+    if(SESSION && !SESSION.done && !confirm('开始知识点练习会替换当前未完成的练习，已保存的记录会保留。继续吗？'))return;
     PICK.topic=select.value;PICK.topicN=n;startTopic(PICK.topic,n);
   },true);start.disabled=!names.length;row.appendChild(start);box.appendChild(row);box.appendChild(el('p','tip','0题表示所选知识点全部题目；按原卷分值计分，作答后可展开逐题解析。'));return box;
 }
@@ -440,7 +440,7 @@ function openReportQuestion(s,index){
   }else if(o.fix){
     box.appendChild(el('h4',null,'你的代码'));box.appendChild(el('pre',null,s.exam.codes[fxid(o.pid,o.num)]===undefined?q.code:s.exam.codes[fxid(o.pid,o.num)]));
     var faults=el('details');faults.appendChild(el('summary',null,'参考改法与本次得分'));
-    var fr=s.fix[fxid(o.pid,o.num)];faults.appendChild(el('p',null,(fr?fmtScore(fr.score):'0')+' / '+fmtScore(fixScoreOf(q))+' 分；按逐处规则核对，未作编译运行验证。'));
+    var fr=s.fix[fxid(o.pid,o.num)];faults.appendChild(el('p',null,(fr?fmtScore(fr.score):'0')+' / '+fmtScore(fixScoreOf(q))+(q.language==='python'?' 分；按题目规定的程序判分规则计分。':' 分；按逐处规则核对，未作编译运行验证。')));
     (q.faults||[]).forEach(function(f){faults.appendChild(el('pre',null,'第 '+f.line+' 行：'+f.fixed));});box.appendChild(faults);
   }else if(o.blank){
     box.appendChild(el('pre',null,q.code||''));var ans=blankAnsOf(k,s);

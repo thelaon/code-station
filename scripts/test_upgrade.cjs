@@ -1,6 +1,6 @@
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const {chromium}=require(process.env.CQUIZ_PLAYWRIGHT||'playwright');
-const root=path.resolve(__dirname,'..'),current=fs.readFileSync(process.env.CQUIZ_APP||path.join(root,'做题器.html'),'utf8'),previous=process.argv[2]||path.join(root,'dist/upgrade-check/previous.html');
+const root=path.resolve(__dirname,'..'),current=fs.readFileSync(process.env.CQUIZ_APP||path.join(root,'代码航站.html'),'utf8'),previous=process.argv[2]||path.join(root,'dist/upgrade-check/previous.html');
 const actualOld=fs.existsSync(previous),old=actualOld?fs.readFileSync(previous,'utf8'):current.replace('// A different build identifies an upgrade, never permission to delete user data.',"if(DATA_BUILD!=='dev'&&localStorage.getItem(DATA_BUILD_KEY)!==DATA_BUILD)clearStoredUserData();").replace('CQStorage.checkSchema();recoverPackTransaction();CQStorage.adoptSchema(DATA_BUILD);','recoverPackTransaction();');
 const url='http://upgrade-test.invalid/app.html';
 const pack={format:'cquiz-choice-pack',version:1,id:'upgrade',title:'Upgrade fixture',source:'Synthetic',revision:1,papers:[{id:'p',title:'Test',year:2026,code:'A',pointsPerQuestion:1,questions:[{num:1,stem:'One',options:{A:'a',B:'b',C:'c',D:'d'},answer:'A',topic:'test',tags:['test'],analysis:'test'}]}]};

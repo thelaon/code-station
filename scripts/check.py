@@ -29,7 +29,7 @@ def main():
     source=notices['source_archive'];source_raw=base64.b64decode(source['base64']);source_path=ROOT/json.loads((ROOT/'build-manifest.json').read_text('utf-8'))['third_party']['source_archive']
     check('corresponding-source-embedded',source_raw==source_path.read_bytes() and hashlib.sha256(source_raw).hexdigest()==source['sha256'])
     with zipfile.ZipFile(io.BytesIO(source_raw)) as archive:
-        annotations=json.loads(archive.read('ANNOTATIONS.json'));check('modified-source-notice-coverage',len(annotations)==22 and '_tcc_test/tcc-source/include/errno.h' in annotations and all('_tcc_test/tcc-source/include/'+n in annotations for n in ['stdio.h','stdlib.h','locale.h','string.h','signal.h','iso646.h']))
+        annotations=json.loads(archive.read('ANNOTATIONS.json'));check('modified-source-notice-coverage',len(annotations)==22 and all('_tcc_test/tcc-source/'+n in annotations for n in ['tcc.h','tccelf.c','wasm32-gen.c','include/errno.h']) and all('_tcc_test/tcc-source/include/'+n in annotations for n in ['stdio.h','stdlib.h','locale.h','string.h','signal.h','iso646.h']))
         for name,entry in annotations.items():
             raw=archive.read(name);original=container(raw,False) if name.endswith('_ide-resources-patched.js') else strip_notice(raw)
             check('source-notice:'+name,START.encode() in raw and hashlib.sha256(raw).hexdigest()==entry['after_sha256'] and hashlib.sha256(original).hexdigest()==entry['before_sha256'])
@@ -41,13 +41,13 @@ def main():
     for item in notices['components']:
         for entry in item['artifacts']:
             covered.append(entry['path']);check('notice-artifact:'+entry['path'],hashlib.sha256((ROOT/entry['path']).read_bytes()).hexdigest()==entry['sha256'])
-    check('notices-cover-bundled-vendor',len(covered)==len(pins['resources']) and set(covered)=={'vendor/c-runtime/'+name for name in pins['resources']})
+    check('notices-cover-bundled-vendor',set(covered)=={name for _,names,_ in json.loads((ROOT/'build-manifest.json').read_text('utf-8'))['resources'] for name in names if name.startswith('vendor/')} and len(covered)==len(set(covered)))
     for name,entry in notices['license_texts'].items():
         raw=(ROOT/name).read_bytes();check('license-text:'+name,entry['text']==raw.decode('utf-8') and entry['sha256']==hashlib.sha256(raw).hexdigest())
     with tempfile.TemporaryDirectory(prefix='syntax-',dir=p.parent) as temp:
         count=0
         for i,m in enumerate(re.finditer(r'<script\b([^>]*)>(.*?)</script\s*>',html,re.S|re.I)):
-            if 'application/json' in m[1] or re.search(r'id="res-(tcc|libc)"',m[1]):continue
+            if 'application/json' in m[1] or re.search(r'id="res-(tcc|libc|py-(?:wasm|stdlib|lock|loader|factory|addon-[a-z0-9-]+|database-checker))"',m[1]):continue
             f=Path(temp)/('block-'+str(i)+'.js');f.write_text(m[2],encoding='utf-8');r=subprocess.run([args.node,'--check',str(f)],capture_output=True,text=True,encoding='utf-8',errors='replace')
             if r.returncode:raise ValueError(r.stderr)
             count+=1

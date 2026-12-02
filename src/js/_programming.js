@@ -9,6 +9,10 @@ var ProgrammingPage=(function(){
     if(c.stdoutAlternatives)test.expectedAlternatives=c.stdoutAlternatives.slice();
     if(c.inputFiles)test.inputFiles=c.inputFiles;
     if(c.outputFiles)test.expectedFiles=c.outputFiles;
+    if(c.fileProtocol!==undefined)test.fileProtocol=c.fileProtocol;
+    if(c.checkStdout!==undefined)test.checkStdout=c.checkStdout;
+    if(c.windowsPaths!==undefined)test.windowsPaths=c.windowsPaths;
+    if(c.databaseChecks!==undefined)test.databaseChecks=c.databaseChecks;
     return test;
   }
   function previewTest(q,stdin){
@@ -17,6 +21,8 @@ var ProgrammingPage=(function(){
     if(first){
       test.inputFiles=first.inputFiles;
       test.expectedFiles=first.outputFiles;
+      if(first.fileProtocol!==undefined)test.fileProtocol=first.fileProtocol;
+      if(first.windowsPaths!==undefined)test.windowsPaths=first.windowsPaths;
     }
     return test;
   }
@@ -42,11 +48,13 @@ var ProgrammingPage=(function(){
     if(file.state==='too_large')return '超出核对上限（'+file.bytes+' 字节）';
     var raw=atob(file.data);
     if(!raw.length)return '空文件';
+    var truncated=raw.length>65536,suffix=truncated?'\n（仅显示前 64 KiB，文件共 '+raw.length+' 字节；判分使用完整文件）':'';
+    if(truncated)raw=raw.slice(0,65536);
     try{
-      var text=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(raw,function(c){return c.charCodeAt(0);}));
-      if(!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text))return text;
+      var text=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(raw,function(c){return c.charCodeAt(0);}),{stream:truncated});
+      if(!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text))return text+suffix;
     }catch(error){}
-    return 'Base64 '+file.data;
+    return 'Base64 '+(truncated?btoa(raw):file.data)+suffix;
   }
   function matchesExpected(actual,test){var candidates=[test.expected];if(test.expectedAlternatives!==undefined){if(!Array.isArray(test.expectedAlternatives)||test.expectedAlternatives.length<1||test.expectedAlternatives.length>3)throw new Error('候选输出数量无效');candidates=candidates.concat(test.expectedAlternatives);}return candidates.some(function(value){if(typeof value!=='string'||bytes(value)>MAX_OUTPUT)throw new Error('候选输出无效或超限');return normalize(actual)===normalize(value);});}
   function validateWorkspace(input,ids){
@@ -64,6 +72,7 @@ var ProgrammingPage=(function(){
   function inspectResponse(request,response){
     function text(s,label,max){if(typeof s!=='string'||bytes(s)>max)throw new Error(label+'无效或超过展示上限');return s;}
     if(!response||response.protocol!==1||response.requestId!==request.requestId)throw new Error('运行回包版本或任务标识不匹配');
+    if(response.status==='completed'&&request.pythonLibraries!==undefined&&response.environmentId!==PythonLibraries.environment(request.pythonLibraries))throw new Error('运行器未确认所需Python库配置');
     var diagnostics=response.diagnostics===undefined?'':text(response.diagnostics,'编译信息',MAX_OUTPUT);
     if(['compile_error','tool_error'].indexOf(response.status)>=0)return {status:response.status,diagnostics:diagnostics,items:[],passed:0,total:request.tests.length};
     if(response.status!=='completed'||!Array.isArray(response.cases)||response.cases.length!==request.tests.length)throw new Error('运行回包缺少测试结果');
@@ -76,18 +85,22 @@ var ProgrammingPage=(function(){
       if(c.status==='completed'&&!Number.isInteger(c.exitCode))throw new Error('正常运行结果缺少退出码');
       var kind=c.status,actualFiles=[];
       if(kind==='completed'){
+        if(t.fileProtocol>=2&&c.fileProtocol!==t.fileProtocol)throw new Error('运行引擎未确认文件协议'+t.fileProtocol+'，请更新运行器');
+        if(t.windowsPaths===true&&c.windowsPaths!==true)throw new Error('运行引擎未确认 Windows 路径映射，请更新运行器');
         if(c.exitCode!==0)kind='runtime_error';
         else{
           actualFiles=inspectFiles(c,t);
           if(request.kind==='run')kind='run';
-          else if(t.expectedFiles)kind=actualFiles.every(function(file,i){
-            return file.state==='present'&&file.data===t.expectedFiles[i].data;
-          })?'pass':'wrong_output';
+          else if(t.expectedFiles){
+            var dbs=t.databaseChecks||[];
+            if(dbs.length&&(c.databaseProtocol!==1||!Array.isArray(c.databaseResults)||c.databaseResults.length!==dbs.length||!c.databaseResults.every(function(r,i){return r&&r.file===dbs[i].file&&typeof r.good==='boolean'&&typeof r.reason==='string'&&r.reason.length<=200;})))throw new Error('运行器未完整确认数据库内容核对');
+            kind=actualFiles.every(function(file,i){var index=dbs.findIndex(function(db){return db.file===file.name;});return file.state==='present'&&(index>=0?c.databaseResults[index].good:file.data===t.expectedFiles[i].data);})&&(t.checkStdout!==true||matchesExpected(stdout,t))?'pass':'wrong_output';
+          }
           else kind=matchesExpected(stdout,t)?'pass':'wrong_output';
         }
       }
       return {id:t.id,stdin:t.stdin,expected:t.expected,stdout:stdout,stderr:stderr,exitCode:c.exitCode,
-        kind:kind,inputFiles:t.inputFiles,expectedFiles:t.expectedFiles,outputFiles:actualFiles,expectedAlternatives:t.expectedAlternatives};
+        kind:kind,inputFiles:t.inputFiles,expectedFiles:t.expectedFiles,outputFiles:actualFiles,expectedAlternatives:t.expectedAlternatives,checkStdout:t.checkStdout,databaseResults:c.databaseResults};
     });
     items.forEach(function(item){
       var limit=map[item.id].fileLimit;
@@ -99,8 +112,8 @@ var ProgrammingPage=(function(){
   function createBridge(onChange){
     var adapter=null,active=null,sequence=0;
     function cancel(reason){var task=active;if(!task)return;active=null;clearTimeout(task.timer);task.controller.abort();try{adapter.cancel(task.request.requestId);}catch(e){}onChange({state:'cancelled',message:reason||'任务已停止，结果已失效。'});}
-    function connect(next){if(!next||next.protocol!==1||typeof next.name!=='string'||!next.name.trim()||next.name.length>100||typeof next.execute!=='function'||typeof next.cancel!=='function'||!Number.isInteger(next.responseWaitMs)||next.responseWaitMs<1000||next.responseWaitMs>120000)throw new Error('运行适配器契约不完整');cancel('运行引擎已切换。');adapter=next;onChange({state:'connected',message:'运行引擎：'+next.name});}
-    function disconnect(){cancel('运行引擎已断开。');adapter=null;onChange({state:'disconnected',message:'等待运行引擎接入，草稿可正常编辑和保存。'});}
+    function connect(next){if(!next||next.protocol!==1||typeof next.name!=='string'||!next.name.trim()||next.name.length>100||typeof next.execute!=='function'||typeof next.cancel!=='function'||!Number.isInteger(next.responseWaitMs)||next.responseWaitMs<1000||next.responseWaitMs>120000)throw new Error('运行组件配置不完整');cancel('运行引擎已切换。');adapter=next;onChange({state:'connected',message:'运行引擎：'+next.name});}
+    function disconnect(){cancel('运行引擎已断开。');adapter=null;onChange({state:'disconnected',message:'运行组件尚未就绪，可继续编辑和保存草稿。'});}
     function run(input){
       if(!adapter)throw new Error('运行引擎尚未接入');cancel('新任务已替换旧任务。');var request=JSON.parse(JSON.stringify(input));request.protocol=1;request.requestId='program-'+(++sequence);var task={request:request,controller:new AbortController(),timer:null};active=task;onChange({state:'pending',message:request.kind==='run'?'正在运行自定义输入…':'正在检查公开用例…',request:request});
       task.timer=setTimeout(function(){if(active!==task)return;cancel('等待引擎响应超时，已请求停止；不判为答案错误。');},adapter.responseWaitMs);
@@ -125,7 +138,7 @@ var ProgrammingPage=(function(){
     if(event.state==='done'){lastResult=event;renderResult(event);if(practiceContext&&practiceContext.onResult)practiceContext.onResult(event);}else notify(event.message);
     paintControls();
   });
-  function paintControls(){if(!ui)return;var ready=bridge.ready(),busy=bridge.busy();ui.run.disabled=!ready||busy;ui.submit.disabled=!ready||busy||!!(practiceContext&&practiceContext.owner.done);ui.stop.disabled=!busy;ui.engine.textContent=ready?(APP_PROFILE==='public'?'本机编译与运行':'运行引擎：'+bridge.name()):(APP_PROFILE==='public'?'编译器暂不可用':'运行引擎待接入');ui.engineHint.textContent=ready?(practiceContext?'提交计入本组练习；全部公开用例通过视为答对。工具或环境限制不记为错答。':'运行与提交均在本机离线执行。'):'暂时无法运行代码，可继续编辑和导出草稿。';}
+  function paintControls(){if(!ui)return;var ready=bridge.ready(),busy=bridge.busy();ui.run.disabled=!ready||busy;ui.submit.disabled=!ready||busy||!!(practiceContext&&practiceContext.owner.done);ui.stop.disabled=!busy;ui.engine.textContent=ready?(APP_PROFILE==='public'?'本机编译与运行':'运行引擎：'+bridge.name()):(APP_PROFILE==='public'?'编译器暂不可用':'运行引擎待接入');ui.engine.textContent=question()&&question().language==='python'?'本机 Python 运行':ui.engine.textContent;ui.engineHint.textContent=ready?(practiceContext?'提交后记录本组成绩；全部公开用例通过算答对。工具或环境限制不记作答错。':'运行与提交均在本机离线执行。'):'暂时无法运行代码，可继续编辑和导出草稿。';}
   function node(tag,cls,text){return el(tag,cls,text);}
   function panel(title){var p=node('section','card program-panel');p.appendChild(node('h3',null,title));return p;}
   function field(title,text,parent){parent.appendChild(node('h4',null,title));parent.appendChild(node('pre','program-text',text));}
@@ -136,7 +149,7 @@ var ProgrammingPage=(function(){
   function paintDirectory(){emptyNode(ui.directory);getBank().questions.forEach(function(q,i){var d=state.drafts[q.id],b=btn(String(i+1)+(d&&d.marked?' ★':''),function(){select(q.id);});b.className='program-cell'+(q.id===state.selected?' current':'')+(d&&d.code!==q.starter?' written':'');b.title=q.id+' · '+q.title+(d&&d.code!==q.starter?' · 已编写':' · 待编写');b.setAttribute('aria-label',b.title);b.setAttribute('aria-current',q.id===state.selected?'true':'false');ui.directory.appendChild(b);});ui.mark.textContent=draft().marked?'★ 已标记':'☆ 标记本题';}
   function select(id){if(state.selected===id)return;abortRead();invalidate('已切题；旧运行已停止。');state.selected=id;lastResult=null;persist();paintQuestion();}
   function paintQuestion(){
-    var q=question(),d=draft();ui.title.textContent=q.title;ui.id.textContent=(APP_PROFILE==='public'?'':q.id+' · ')+'第 '+(ids().indexOf(q.id)+1)+' / '+ids().length+' 题 · 公开用例 '+q.tests.length+' 组';emptyNode(ui.statement);field('题目要求',q.statement,ui.statement);(q.imgs&&q.imgs.data||[]).forEach(function(src,i){var im=node('img');im.src=src;im.alt='题目插图 '+(i+1);im.style.maxWidth='100%';ui.statement.appendChild(im);});var more=node('details','program-problem-details');more.appendChild(node('summary',null,'输入输出说明与样例'));field('输入说明',q.input,more);field('输出说明',q.output,more);if(q.rangeNote)more.appendChild(node('p','note',q.rangeNote));more.appendChild(ui.examples);ui.statement.appendChild(more);
+    var q=question(),d=draft();ui.code.setAttribute('aria-label',q.language==='python'?'Python程序代码':'C程序代码');ui.title.textContent=q.title;ui.id.textContent=(APP_PROFILE==='public'?'':q.id+' · ')+'第 '+(ids().indexOf(q.id)+1)+' / '+ids().length+' 题 · 公开用例 '+q.tests.length+' 组';emptyNode(ui.statement);field('题目要求',q.statement,ui.statement);(q.imgs&&q.imgs.data||[]).forEach(function(src,i){var im=node('img');im.src=src;im.alt='题目插图 '+(i+1);im.style.maxWidth='100%';ui.statement.appendChild(im);});var more=node('details','program-problem-details');more.appendChild(node('summary',null,'输入输出说明与样例'));field('输入说明',q.input,more);field('输出说明',q.output,more);if(q.rangeNote)more.appendChild(node('p','note',q.rangeNote));more.appendChild(ui.examples);ui.statement.appendChild(more);
     emptyNode(ui.examples);q.examples.forEach(function(c,i){var example=node('section','program-example');example.appendChild(node('h4',null,'样例 '+(i+1)));field('输入',c.stdin,example);field('输出',c.stdout,example);example.appendChild(btn('用作自定义输入',function(){abortRead();invalidate('自定义输入已变更。');ui.stdin.value=c.stdin;ui.inputDetails.open=true;draft().input=c.stdin;persist();}));ui.examples.appendChild(example);});
     emptyNode(ui.publicCases);q.tests.forEach(function(c,i){var details=node('details','program-case');details.appendChild(node('summary',null,'公开用例 '+(i+1)+' · '+(c.kind==='source-sample'?'题面样例':'边界与补充')));field('输入',c.stdin,details);field('预期输出',c.stdout,details);(c.stdoutAlternatives||[]).forEach(function(value){field('也接受以下输出',value,details);});ui.publicCases.appendChild(details);});ui.code.value=d.code;ui.stdin.value=d.input;ui.inputDetails.open=!!d.input;ui.code.scrollTop=0;updateLines();ui.result.hidden=true;ui.result.classList.remove('program-stale');ui.saved.textContent=storageBlocked?'原草稿格式异常，保存已暂停':'本题草稿自动保存';paintDirectory();paintControls();notify(bridge.ready()?'':'暂时无法运行代码，可继续编辑和导出草稿。');
   }
@@ -159,7 +172,7 @@ var ProgrammingPage=(function(){
       var outputs=node('div','program-case-outputs'),actual=node('div');
       field('实际标准输出',c.stdout,actual);
       outputs.appendChild(actual);
-      if(c.expected!==undefined&&!c.expectedFiles){
+      if(c.expected!==undefined&&(!c.expectedFiles||c.checkStdout===true)){
         var expected=node('div');
         field('预期输出',c.expected,expected);
         (c.expectedAlternatives||[]).forEach(function(value){field('也接受以下输出',value,expected);});
@@ -168,7 +181,7 @@ var ProgrammingPage=(function(){
       }
       details.appendChild(outputs);
       fileFields('实际输出文件',c.outputFiles,details);
-      if(!selfTest)fileFields('预期输出文件',c.expectedFiles,details);
+      if(!selfTest){fileFields('预期输出文件',(c.expectedFiles||[]).filter(function(f){return !(c.databaseResults||[]).some(function(db){return db.file===f.name;});}),details);(c.databaseResults||[]).forEach(function(db){details.appendChild(node('p','note','数据库 '+db.file+'：'+(db.good?'表数据符合':db.reason)));});}
       if(c.stderr)field('标准错误',c.stderr,details);
       if(c.fileLimit)field('文件限额提示',c.fileLimit,details);
       if(c.fileFlushFailed)field('文件写入失败','程序退出时有输出文件未能写入。',details);
@@ -177,17 +190,17 @@ var ProgrammingPage=(function(){
     });
     notify('');
   }
-  function request(kind){abortRead();var q=question(),d=draft();if(bytes(d.code)>MAX_CODE||bytes(d.input)>MAX_INPUT){notify('代码最多64KiB，自定义输入最多16KiB；请缩短后再运行。');return;}persist();try{bridge.run({questionId:q.id,kind:kind,code:d.code,tests:kind==='run'?[previewTest(q,d.input)]:q.tests.map(makeTest)});}catch(e){notify(e.message);}}
+  function request(kind){abortRead();var q=question(),d=draft();if(bytes(d.code)>MAX_CODE||bytes(d.input)>MAX_INPUT){notify('代码最多64KiB，自定义输入最多16KiB；请缩短后再运行。');return;}persist();try{bridge.run({questionId:q.id,language:q.language||'c',pythonLibraries:q.pythonLibraries,kind:kind,code:d.code,tests:kind==='run'?[previewTest(q,d.input)]:q.tests.map(makeTest)});}catch(e){notify(e.message);}}
   function readFile(file,max,done){abortRead();if(!file)return;if(file.size>max){notify('文件过大，未改变当前草稿。');return;}var token=fileToken,id=state.selected;reader=new FileReader();reader.onload=function(){if(!ui||token!==fileToken||id!==state.selected)return;done(reader.result);};reader.onerror=function(){if(ui&&token===fileToken)notify('文件读取失败，请重新选择。');};reader.readAsText(file,'utf-8');}
   function leave(){abortRead();bridge.cancel('已离开本题，任务已停止。');ui=null;lastResult=null;practiceContext=null;}
   function mount(host,options){
     leave();practiceContext=options||null;var data=getBank(!!practiceContext);if(!data.questions.length){emptyNode(host);var empty=node('section','card');empty.appendChild(node('h2',null,'尚未添加编程题'));empty.appendChild(node('p',null,'导入含编程题的程序题包后即可开始。'));empty.appendChild(btn('导入 / 管理题包',openQuestionPacks,true));host.appendChild(empty);return;}state={format:'cquiz-programming-workspace',version:1,selected:data.questions[0].id,drafts:Object.create(null)};storageBlocked=false;rawBackup=null;var loadMessage='';try{var raw=localStorage.getItem(KEY);if(raw){rawBackup=raw;state=validateWorkspace(JSON.parse(raw),getBank(true).questions.map(function(q){return q.id;}));if(ids().indexOf(state.selected)<0)state.selected=data.questions[0].id;rawBackup=null;}}catch(e){storageBlocked=true;loadMessage='已有编程草稿暂无法读取，原数据已保留；可导出原始备份。';}
     if(practiceContext)state.selected=practiceContext.id;
-    emptyNode(host);var root=node('div','program-page'),header=node('header','card program-head'),heading=node('div');heading.appendChild(node('div','program-eyebrow','CODE STATION / PROGRAMMING'));heading.appendChild(node('h2',null,'编程专练'));heading.appendChild(node('p',null,'编写代码，运行样例或提交判分。'));header.appendChild(heading);var art=node('div','program-art');art.setAttribute('aria-hidden','true');art.appendChild(node('span',null,'{ C }'));header.appendChild(art);root.appendChild(header);
+    emptyNode(host);var root=node('div','program-page'),header=node('header','card program-head'),heading=node('div');heading.appendChild(node('div','program-eyebrow','CODE STATION / PROGRAMMING'));heading.appendChild(node('h2',null,'编程专练'));heading.appendChild(node('p',null,'编写代码，运行样例或提交判分。'));header.appendChild(heading);var art=node('div','program-art');art.setAttribute('aria-hidden','true');art.appendChild(node('span',null,'{ C / Python }'));header.appendChild(art);root.appendChild(header);
     var enginePanel=node('section','card program-engine'),engine=node('strong'),engineHint=node('p','note');enginePanel.appendChild(engine);enginePanel.appendChild(engineHint);root.appendChild(enginePanel);
     var grid=node('div','program-grid'),main=node('div','program-main'),side=node('aside','card program-sidebar');grid.appendChild(main);grid.appendChild(side);root.appendChild(grid);
     var statementPanel=panel('题目'),id=node('p','program-id'),title=node('h2'),statement=node('div'),examples=node('div','program-examples');statementPanel.appendChild(id);statementPanel.appendChild(title);statementPanel.appendChild(statement);statementPanel.appendChild(examples);main.appendChild(statementPanel);
-    var editor=panel('代码工作区'),tools=node('div','toolbar'),mark=btn('☆ 标记本题',function(){draft().marked=!draft().marked;persist();paintDirectory();}),codeFile=node('input');codeFile.type='file';codeFile.accept='.c,.txt,text/plain';codeFile.setAttribute('aria-label','导入C代码文件');tools.appendChild(codeFile);tools.appendChild(btn('导出代码',function(){saveFile(draft().code,question().id.replace(/[^\w\u4e00-\u9fff-]/g,'-')+'.c');}));tools.appendChild(btn('恢复初始代码',function(){if(!confirm('恢复本题初始代码？当前代码将被替换。'))return;abortRead();invalidate('已恢复初始代码。');draft().code=question().starter;ui.code.value=draft().code;updateLines();persist();paintDirectory();}));tools.appendChild(mark);editor.appendChild(tools);
+    var editor=panel('代码工作区'),tools=node('div','toolbar'),mark=btn('☆ 标记本题',function(){draft().marked=!draft().marked;persist();paintDirectory();}),codeFile=node('input');codeFile.type='file';codeFile.accept='.py,.c,.txt,text/plain';codeFile.setAttribute('aria-label','导入代码文件');tools.appendChild(codeFile);tools.appendChild(btn('导出代码',function(){saveFile(draft().code,question().id.replace(/[^\w\u4e00-\u9fff-]/g,'-')+(question().language==='python'?'.py':'.c'));}));tools.appendChild(btn('恢复初始代码',function(){if(!confirm('恢复本题初始代码？当前代码将被替换。'))return;abortRead();invalidate('已恢复初始代码。');draft().code=question().starter;ui.code.value=draft().code;updateLines();persist();paintDirectory();}));tools.appendChild(mark);editor.appendChild(tools);
     var editBox=node('div','program-editor'),lines=node('pre','program-lines'),code=node('textarea','program-code');lines.setAttribute('aria-hidden','true');code.spellcheck=false;code.wrap='off';code.setAttribute('aria-label','C程序代码');code.setAttribute('autocapitalize','off');code.setAttribute('autocomplete','off');editBox.appendChild(lines);editBox.appendChild(code);editor.appendChild(editBox);var editMeta=node('div','program-edit-meta'),saved=node('span'),counter=node('span');editMeta.appendChild(saved);editMeta.appendChild(counter);editor.appendChild(editMeta);main.appendChild(editor);
     var runPanel=node('section','program-run-panel'),inputDetails=node('details','program-input-details');
     var stdin=node('textarea','program-stdin');stdin.rows=4;stdin.spellcheck=false;stdin.setAttribute('aria-label','自定义标准输入');
@@ -202,7 +215,7 @@ var ProgrammingPage=(function(){
     result.hidden=true;resultTitle.setAttribute('aria-live','polite');
     result.appendChild(resultTitle);result.appendChild(resultBody);runPanel.appendChild(result);
     editor.appendChild(runPanel);
-    side.appendChild(node('h2',null,'编程目录'));var directory=node('div','program-directory');side.appendChild(directory);side.appendChild(node('p','note','深底：当前题 · 浅蓝：已编写 · ★：已标记。此处不表示程序对错。'));side.appendChild(node('h3',null,'公开用例'));side.appendChild(node('p','note','换行格式自动统一，允许末尾多一个换行；其余空格、标点和小数位需一致。有多种参考输出时，匹配其中一种即可。'));var publicCases=node('div');side.appendChild(publicCases);
+    side.appendChild(node('h2',null,'编程目录'));var directory=node('div','program-directory');side.appendChild(directory);side.appendChild(node('p','note','深底：当前题 · 浅蓝：已编写 · ★：已标记。判分结果请看提交报告。'));side.appendChild(node('h3',null,'公开用例'));side.appendChild(node('p','note','换行格式自动统一，允许末尾多一个换行；其余空格、标点和小数位需一致。有多种参考输出时，匹配其中一种即可。'));var publicCases=node('div');side.appendChild(publicCases);
     var backup=panel('草稿备份'),backupTools=node('div','toolbar');backupTools.appendChild(btn('导出编程草稿',function(){saveFile(rawBackup||JSON.stringify(state,null,2),rawBackup?'编程草稿-原始备份.json':'编程草稿.json','application/json;charset=utf-8');}));var workspaceFile=node('input');workspaceFile.type='file';workspaceFile.accept='.json,application/json';workspaceFile.setAttribute('aria-label','导入编程草稿备份');backupTools.appendChild(workspaceFile);backup.appendChild(backupTools);backup.appendChild(node('p','note','代码草稿需单独导出；学习成绩、复习与进度沿用普通练习记录。升级保留本页草稿；确认清空全部学习数据时才会一并删除。'));root.appendChild(backup);host.appendChild(root);
     ui={root:root,title:title,id:id,statement:statement,examples:examples,directory:directory,publicCases:publicCases,code:code,stdin:stdin,inputDetails:inputDetails,lines:lines,saved:saved,counter:counter,status:status,engine:engine,engineHint:engineHint,run:run,submit:submit,stop:stop,mark:mark,result:result,resultTitle:resultTitle,resultBody:resultBody};
     function edited(){abortRead();invalidate('代码或输入已变更，旧结果失效。');draft().code=code.value;draft().input=stdin.value;updateLines();if(bytes(code.value)>MAX_CODE||bytes(stdin.value)>MAX_INPUT){notify('内容超过64KiB代码或16KiB输入限制，尚未保存；请缩短或导出代码。');saved.textContent='尚未保存';}else persist();paintDirectory();}

@@ -1,0 +1,585 @@
+{
+  "format": "cquiz-study-pack",
+  "version": 5,
+  "id": "code-station-python-demo",
+  "revision": 1,
+  "title": "Python示例题库",
+  "subtitle": "代码航站 v0.3.0 · 从基础到离线库",
+  "source": "thelaon独立编写，使用AI辅助整理；自有可许可题干、代码和解析采用MIT。不含第三方考试原题。",
+  "papers": [
+    {
+      "id": "basics",
+      "title": "A卷 · Python基础与文件",
+      "year": null,
+      "code": "PY-A",
+      "pointsPerQuestion": 10,
+      "questions": [
+        {
+          "num": 1,
+          "type": "program",
+          "language": "python",
+          "pythonLibraries": [],
+          "title": "两个整数求和",
+          "stem": "读取两个整数，输出它们的和。用例包含负数和大整数。",
+          "topic": "basics",
+          "tags": [
+            "自编示例",
+            "Python"
+          ],
+          "analysis": "一种可行实现见随附《Python参考答案》。可使用通过公开用例的等价写法。",
+          "starter": "# 请在这里编写 Python 程序\n",
+          "input": "见用例",
+          "output": "与示例和公开用例一致。",
+          "examples": [
+            {
+              "stdin": "2 3\n",
+              "stdout": "5\n"
+            }
+          ],
+          "tests": [
+            {
+              "id": "positive",
+              "stdin": "2 3\n",
+              "stdout": "5\n"
+            },
+            {
+              "id": "negative",
+              "stdin": "-9 4\n",
+              "stdout": "-5\n"
+            },
+            {
+              "id": "big",
+              "stdin": "100000000000000000000 1\n",
+              "stdout": "100000000000000000001\n"
+            }
+          ]
+        },
+        {
+          "num": 2,
+          "type": "program",
+          "language": "python",
+          "pythonLibraries": [],
+          "title": "中文与字符计数",
+          "stem": "读取一行文字，输出字符数，不计行末换行。注意字符数与UTF-8字节数不同。",
+          "topic": "basics",
+          "tags": [
+            "自编示例",
+            "Python"
+          ],
+          "analysis": "一种可行实现见随附《Python参考答案》。可使用通过公开用例的等价写法。",
+          "starter": "# 请在这里编写 Python 程序\n",
+          "input": "见用例",
+          "output": "与示例和公开用例一致。",
+          "examples": [
+            {
+              "stdin": "代码航站\n",
+              "stdout": "4\n"
+            }
+          ],
+          "tests": [
+            {
+              "id": "chinese",
+              "stdin": "代码航站\n",
+              "stdout": "4\n"
+            },
+            {
+              "id": "ascii",
+              "stdin": "Python\n",
+              "stdout": "6\n"
+            },
+            {
+              "id": "unicode",
+              "stdin": "A中🙂\n",
+              "stdout": "3\n"
+            }
+          ]
+        },
+        {
+          "num": 3,
+          "type": "program",
+          "language": "python",
+          "pythonLibraries": [],
+          "title": "读取成绩素材",
+          "stem": "读取素材scores.txt中的整数，输出总和。各整数由空白分隔。首组素材为1、2、3、4、5。",
+          "topic": "basics",
+          "tags": [
+            "自编示例",
+            "Python"
+          ],
+          "analysis": "一种可行实现见随附《Python参考答案》。可使用通过公开用例的等价写法。",
+          "starter": "# 请在这里编写 Python 程序\n",
+          "input": "见用例",
+          "output": "与示例和公开用例一致。",
+          "examples": [
+            {
+              "stdin": "",
+              "stdout": "15\n"
+            }
+          ],
+          "tests": [
+            {
+              "id": "first",
+              "stdin": "",
+              "stdout": "15\n",
+              "inputFiles": [
+                {
+                  "name": "scores.txt",
+                  "data": "MQoyCjMKNAo1Cg=="
+                }
+              ]
+            },
+            {
+              "id": "negative",
+              "stdin": "",
+              "stdout": "12\n",
+              "inputFiles": [
+                {
+                  "name": "scores.txt",
+                  "data": "MTAgLTQgNgo="
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "num": 4,
+          "type": "program",
+          "language": "python",
+          "pythonLibraries": [],
+          "title": "生成结果文件",
+          "stem": "读取C:/素材/message.txt，把文字转为大写后写入C:/KS/answer.txt，不添加换行；同时输出原文字的字符数。这些路径映射到题目虚拟素材，不读取电脑上的同名目录。",
+          "topic": "basics",
+          "tags": [
+            "自编示例",
+            "Python"
+          ],
+          "analysis": "一种可行实现见随附《Python参考答案》。可使用通过公开用例的等价写法。",
+          "starter": "# 请在这里编写 Python 程序\n",
+          "input": "见用例",
+          "output": "与示例和公开用例一致。",
+          "examples": [
+            {
+              "stdin": "",
+              "stdout": "5\n"
+            }
+          ],
+          "tests": [
+            {
+              "id": "english",
+              "stdin": "",
+              "stdout": "5\n",
+              "windowsPaths": true,
+              "checkStdout": true,
+              "inputFiles": [
+                {
+                  "name": "素材/message.txt",
+                  "data": "aGVsbG8="
+                }
+              ],
+              "outputFiles": [
+                {
+                  "name": "KS/answer.txt",
+                  "data": "SEVMTE8="
+                }
+              ]
+            },
+            {
+              "id": "chinese",
+              "stdin": "",
+              "stdout": "4\n",
+              "windowsPaths": true,
+              "checkStdout": true,
+              "inputFiles": [
+                {
+                  "name": "素材/message.txt",
+                  "data": "5Luj56CB6Iiq56uZ"
+                }
+              ],
+              "outputFiles": [
+                {
+                  "name": "KS/answer.txt",
+                  "data": "5Luj56CB6Iiq56uZ"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exercises",
+      "title": "B卷 · 程序填空与改错",
+      "year": null,
+      "code": "PY-B",
+      "pointsPerQuestion": 10,
+      "questions": [
+        {
+          "num": 1,
+          "type": "code_blank",
+          "language": "python",
+          "pythonLibraries": [],
+          "grading": "parts",
+          "stem": "补齐两空，分别计算a加1、b乘2。本题两空各5分。",
+          "topic": "填空",
+          "tags": [
+            "自编示例",
+            "部分分"
+          ],
+          "analysis": "第一空使用a+1，第二空使用b*2；等价写法也可通过。",
+          "code": "a,b=map(int,input().split())\nx=___1___\ny=___2___\nprint(x,y)",
+          "blanks": [
+            {
+              "num": 1,
+              "answers": [
+                "a+1",
+                "1+a"
+              ]
+            },
+            {
+              "num": 2,
+              "answers": [
+                "b*2",
+                "b+b"
+              ]
+            }
+          ],
+          "tests": [
+            {
+              "id": "zero",
+              "stdin": "0 3\n",
+              "stdout": "1 6\n"
+            },
+            {
+              "id": "negative",
+              "stdin": "-2 4\n",
+              "stdout": "-1 8\n"
+            },
+            {
+              "id": "mixed",
+              "stdin": "5 -3\n",
+              "stdout": "6 -6\n"
+            }
+          ]
+        },
+        {
+          "num": 2,
+          "type": "fix",
+          "language": "python",
+          "pythonLibraries": [],
+          "grading": "parts",
+          "requireMarker": true,
+          "stem": "程序应计算1到n（含n）的和。只修改第3、4行，每个修改行末添加 #****。每处5分。",
+          "topic": "改错",
+          "tags": [
+            "自编示例",
+            "部分分"
+          ],
+          "analysis": "循环右端应包含n；累加应使用加法。只修改指定行并保留缩进。",
+          "code": "n=int(input())\ntotal=0\nfor i in range(1,n):\n    total-=i\nprint(total)",
+          "faults": [
+            {
+              "line": 3,
+              "original": "for i in range(1,n):",
+              "fixed": "for i in range(1,n+1):",
+              "reason": "range右端不包含，需使用n+1。"
+            },
+            {
+              "line": 4,
+              "original": "    total-=i",
+              "fixed": "    total+=i",
+              "reason": "累加应相加。"
+            }
+          ],
+          "tests": [
+            {
+              "id": "one",
+              "stdin": "1\n",
+              "stdout": "1\n"
+            },
+            {
+              "id": "three",
+              "stdin": "3\n",
+              "stdout": "6\n"
+            },
+            {
+              "id": "five",
+              "stdin": "5\n",
+              "stdout": "15\n"
+            }
+          ]
+        },
+        {
+          "num": 3,
+          "type": "code_blank",
+          "language": "python",
+          "pythonLibraries": [],
+          "grading": "program",
+          "stem": "补齐表达式，输出三个整数中的最大值。本题按完整程序是否通过用例计分。",
+          "topic": "函数",
+          "tags": [
+            "自编示例"
+          ],
+          "analysis": "使用max(a,b,c)，也可以使用等价表达式。",
+          "code": "a,b,c=map(int,input().split())\nprint(___1___)",
+          "blanks": [
+            {
+              "num": 1,
+              "answers": [
+                "max(a,b,c)"
+              ]
+            }
+          ],
+          "tests": [
+            {
+              "id": "positive",
+              "stdin": "1 7 3\n",
+              "stdout": "7\n"
+            },
+            {
+              "id": "negative",
+              "stdin": "-2 -8 -5\n",
+              "stdout": "-2\n"
+            },
+            {
+              "id": "equal",
+              "stdin": "4 4 4\n",
+              "stdout": "4\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "libraries",
+      "title": "C卷 · 离线库应用",
+      "year": null,
+      "code": "PY-C",
+      "pointsPerQuestion": 10,
+      "questions": [
+        {
+          "num": 1,
+          "type": "program",
+          "language": "python",
+          "pythonLibraries": [
+            "sqlite3"
+          ],
+          "title": "SQLite成绩数据库",
+          "stem": "创建result.db，其中scores表含name、score两列，写入小林82分、小周95分。输出“成绩已保存”。按表中数据判分，允许行顺序不同。",
+          "topic": "libraries",
+          "tags": [
+            "自编示例",
+            "Python"
+          ],
+          "analysis": "一种可行实现见随附《Python参考答案》。可使用通过公开用例的等价写法。",
+          "starter": "# 请在这里编写 Python 程序\n",
+          "input": "见用例",
+          "output": "与示例和公开用例一致。",
+          "examples": [
+            {
+              "stdin": "",
+              "stdout": "成绩已保存\n"
+            }
+          ],
+          "tests": [
+            {
+              "id": "database",
+              "stdin": "",
+              "stdout": "成绩已保存\n",
+              "checkStdout": true,
+              "outputFiles": [
+                {
+                  "name": "result.db",
+                  "data": ""
+                }
+              ],
+              "databaseChecks": [
+                {
+                  "file": "result.db",
+                  "tables": [
+                    {
+                      "name": "scores",
+                      "columns": [
+                        "name",
+                        "score"
+                      ],
+                      "rows": [
+                        [
+                          "小林",
+                          82
+                        ],
+                        [
+                          "小周",
+                          95
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "num": 2,
+          "type": "program",
+          "language": "python",
+          "pythonLibraries": [
+            "lzma"
+          ],
+          "title": "XZ压缩与解压",
+          "stem": "将“代码航站”编码为UTF-8后用lzma压缩，再解压。第一行输出还原文字，第二行输出还原字节是否与原字节一致。",
+          "topic": "libraries",
+          "tags": [
+            "自编示例",
+            "Python"
+          ],
+          "analysis": "一种可行实现见随附《Python参考答案》。可使用通过公开用例的等价写法。",
+          "starter": "# 请在这里编写 Python 程序\n",
+          "input": "见用例",
+          "output": "与示例和公开用例一致。",
+          "examples": [
+            {
+              "stdin": "",
+              "stdout": "代码航站\nTrue\n"
+            }
+          ],
+          "tests": [
+            {
+              "id": "roundtrip",
+              "stdin": "",
+              "stdout": "代码航站\nTrue\n"
+            }
+          ]
+        },
+        {
+          "num": 3,
+          "type": "program",
+          "language": "python",
+          "pythonLibraries": [
+            "tzdata"
+          ],
+          "title": "UTC转换上海时间",
+          "stem": "将2024年1月1日12:00（UTC）转换为上海时间，按“年-月-日 时:分 时差”的格式输出。",
+          "topic": "libraries",
+          "tags": [
+            "自编示例",
+            "Python"
+          ],
+          "analysis": "一种可行实现见随附《Python参考答案》。可使用通过公开用例的等价写法。",
+          "starter": "# 请在这里编写 Python 程序\n",
+          "input": "见用例",
+          "output": "与示例和公开用例一致。",
+          "examples": [
+            {
+              "stdin": "",
+              "stdout": "2024-01-01 20:00 +0800\n"
+            }
+          ],
+          "tests": [
+            {
+              "id": "timezone",
+              "stdin": "",
+              "stdout": "2024-01-01 20:00 +0800\n"
+            }
+          ]
+        },
+        {
+          "num": 4,
+          "type": "program",
+          "language": "python",
+          "pythonLibraries": [
+            "jieba"
+          ],
+          "title": "Jieba默认词典分词",
+          "stem": "分别对“我来到北京清华大学”和“我爱北京天安门。”分词，每行用/连接词语；最后输出jieba版本号。本示例使用应用固定的默认词典。",
+          "topic": "libraries",
+          "tags": [
+            "自编示例",
+            "Python"
+          ],
+          "analysis": "一种可行实现见随附《Python参考答案》。可使用通过公开用例的等价写法。",
+          "starter": "# 请在这里编写 Python 程序\n",
+          "input": "见用例",
+          "output": "与示例和公开用例一致。",
+          "examples": [
+            {
+              "stdin": "",
+              "stdout": "我/来到/北京/清华大学\n我/爱/北京/天安门/。\n0.42.1\n"
+            }
+          ],
+          "tests": [
+            {
+              "id": "a",
+              "stdin": "",
+              "stdout": "我/来到/北京/清华大学\n我/爱/北京/天安门/。\n0.42.1\n"
+            }
+          ]
+        },
+        {
+          "num": 5,
+          "type": "program",
+          "language": "python",
+          "pythonLibraries": [
+            "jieba-small"
+          ],
+          "title": "Jieba小词典的三种模式",
+          "stem": "用小词典对“南京市长江大桥”分词，依次输出精确模式（HMM=False）、全模式和搜索模式，每行用/连接词语。",
+          "topic": "libraries",
+          "tags": [
+            "自编示例",
+            "Python"
+          ],
+          "analysis": "一种可行实现见随附《Python参考答案》。可使用通过公开用例的等价写法。",
+          "starter": "# 请在这里编写 Python 程序\n",
+          "input": "见用例",
+          "output": "与示例和公开用例一致。",
+          "examples": [
+            {
+              "stdin": "",
+              "stdout": "南京市/长江大桥\n南京/南京市/市长/长江/长江大桥/大桥\n南京/南京市/长江/大桥/长江大桥\n"
+            }
+          ],
+          "tests": [
+            {
+              "id": "small",
+              "stdin": "",
+              "stdout": "南京市/长江大桥\n南京/南京市/市长/长江/长江大桥/大桥\n南京/南京市/长江/大桥/长江大桥\n"
+            }
+          ]
+        },
+        {
+          "num": 6,
+          "type": "program",
+          "language": "python",
+          "pythonLibraries": [
+            "numpy"
+          ],
+          "title": "NumPy矩阵运算",
+          "stem": "将0到5排成2×3矩阵。依次输出：每行加[10,20,30]后的列表；列总和与行平均值的列表（同一行）；每行列顺序反转后的列表。",
+          "topic": "libraries",
+          "tags": [
+            "自编示例",
+            "Python"
+          ],
+          "analysis": "一种可行实现见随附《Python参考答案》。可使用通过公开用例的等价写法。",
+          "starter": "# 请在这里编写 Python 程序\n",
+          "input": "见用例",
+          "output": "与示例和公开用例一致。",
+          "examples": [
+            {
+              "stdin": "",
+              "stdout": "[[10, 21, 32], [13, 24, 35]]\n[3, 5, 7] [1.0, 4.0]\n[[2, 1, 0], [5, 4, 3]]\n"
+            }
+          ],
+          "tests": [
+            {
+              "id": "a",
+              "stdin": "",
+              "stdout": "[[10, 21, 32], [13, 24, 35]]\n[3, 5, 7] [1.0, 4.0]\n[[2, 1, 0], [5, 4, 3]]\n"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

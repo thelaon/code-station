@@ -1,7 +1,7 @@
 // All questions, records and drafts below are synthetic and confined to isolated browser contexts.
 const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{pathToFileURL}=require('url');
 const {chromium}=require(process.env.CQUIZ_PLAYWRIGHT||'playwright');
-const root=path.resolve(__dirname,'..'),app=path.resolve(process.env.CQUIZ_APP||process.argv[2]||path.join(root,'dist/发行版/做题器.html')),url=pathToFileURL(app).href;
+const root=path.resolve(__dirname,'..'),app=path.resolve(process.env.CQUIZ_APP||process.argv[2]||path.join(root,'dist/发行版/代码航站.html')),url=pathToFileURL(app).href;
 const base={topic:'基础运算',tags:['功能检查'],analysis:'仅用于自动检查。',points:2};
 const fixture={format:'cquiz-study-pack',version:1,id:'public-check',title:'检查题库',source:'独立编写的合成数据',revision:1,papers:[{id:'a',title:'检查试卷',code:'A',pointsPerQuestion:2,questions:[
  {...base,type:'single',num:1,stem:'1+1是多少？',options:{A:'2',B:'3'},answer:'A'},

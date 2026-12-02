@@ -1,6 +1,6 @@
 """Build the data-free offline application with Python's standard library only."""
 from pathlib import Path
-import argparse,base64,datetime,hashlib,json,re,uuid,os,tempfile,shutil
+import argparse,base64,datetime,hashlib,json,re,uuid,os,tempfile,shutil,gzip,ast
 
 ROOT=Path(__file__).resolve().parent
 EMPTY={
@@ -50,6 +50,29 @@ def build(output,build_id=None,stamp=None,profile=None):
         raw=p.read_bytes();inputs[name]={'bytes':len(raw),'sha256':sha(raw)}
         return raw if binary else raw.decode('utf-8').replace('\r\n','\n')
     spec=json.loads(read('build-manifest.json'))
+    python_pins=json.loads(read('vendor/python/pins.json'))
+    if python_pins['runtime']!='Pyodide 0.29.3' or python_pins['python']!='3.13.2':raise ValueError('Python runtime version must be reviewed before upgrading')
+    python_files={name for _,names,_ in spec['resources'] for name in names if name.startswith('vendor/python/')}
+    if set(python_pins['resources'])!=python_files:raise ValueError('Python pins must cover every runtime resource')
+    for name,pin in python_pins['resources'].items():
+        compressed=read(name,True)
+        if sha(compressed)!=pin['sha256']:raise ValueError('Python compressed resource fingerprint mismatch: '+name)
+        raw=gzip.decompress(compressed)
+        if len(raw)!=pin['uncompressed_bytes'] or sha(raw)!=pin['uncompressed_sha256']:raise ValueError('Python upstream fingerprint mismatch: '+name)
+    catalog=json.loads(read('vendor/python/PACKAGES.json'))
+    registry_source=re.search(r'var records=(.*?);\n',read('src/js/_python_libraries.js'),re.S)
+    if not registry_source:raise ValueError('Python library registry is missing')
+    registry=json.loads(registry_source.group(1))
+    if catalog['records']!=registry:raise ValueError('Python library registry differs from pinned catalog')
+    resource_map={rid:names for rid,names,_ in spec['resources']}
+    if len({r['id'] for r in registry})!=len(registry):raise ValueError('Duplicate Python library id')
+    for record in registry:
+        names=resource_map.get(record['resource'],[])
+        if len(names)!=1 or sha(gzip.decompress(read(names[0],True)))!=record['sha256']:raise ValueError('Python optional library fingerprint mismatch: '+record['id'])
+        if record.get('package') and (record['package']['sha256']!=record['sha256'] or record['package']['file_name']!=record['file']):raise ValueError('Python wheel lock metadata mismatch')
+    for _,names,_ in spec['resources']:
+        for name in names:
+            if name.startswith('src/python/') and name.endswith('.py'):ast.parse(read(name),filename=name)
     if spec.get('version')!=1:raise ValueError('Unsupported build manifest')
     app_version=spec['app_version']
     if not isinstance(app_version,str) or not re.fullmatch(r'v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))?',app_version):raise ValueError('Invalid app version')

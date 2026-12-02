@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "app_version": "v0.2.3.1",
+  "app_version": "v0.3.0",
   "default_profile": "public",
   "third_party": {
     "inventory": "licenses/components.json",
@@ -15,7 +15,11 @@
       "licenses/WABT-LICENSE.txt",
       "licenses/LOCAL-MODIFICATIONS-NOTICE.txt",
       "licenses/WABT-THIRD-PARTY-NOTICES.txt",
-      "licenses/SOFTFLOAT-LICENSE.txt"
+      "licenses/SOFTFLOAT-LICENSE.txt",
+      "licenses/PYODIDE-LICENSE.txt",
+      "licenses/PYTHON-LICENSE.txt",
+      "licenses/PYTHON-PACKAGES.txt",
+      "licenses/LIBLZMA-NOTICES.txt"
     ],
     "wabt_notice_record": "third_party/wabt-1.0.37/notice-delivery.json"
   },
@@ -31,6 +35,7 @@
     "src/css/_classic_polish.css"
   ],
   "scripts": [
+    "src/js/_python_libraries.js",
     "src/js/_study_pack_schema.js",
     "src/js/_question_pack_schema.js",
     "src/js/_objective_questions.js",
@@ -45,7 +50,11 @@
     "src/js/_program_practice.js",
     "src/js/_settings_help.js",
     "src/js/_record_backup.js",
-    "src/js/_ui_details.js"
+    "src/js/_ui_details.js",
+    "src/js/_python_runtime.js",
+    "src/js/_python_exercises.js",
+    "src/js/_python_parts.js",
+    "src/js/_python_paper.js"
   ],
   "frontend": "src/js/_fix_code.js",
   "engine": [
@@ -113,6 +122,97 @@
       "res-program-worker",
       [
         "src/judge/programming-worker.js"
+      ],
+      "text"
+    ],
+    [
+      "res-py-wasm",
+      [
+        "vendor/python/pyodide.asm.wasm.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-stdlib",
+      [
+        "vendor/python/python_stdlib.zip.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-lock",
+      [
+        "vendor/python/pyodide-lock.json.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-loader",
+      [
+        "vendor/python/pyodide.js.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-factory",
+      [
+        "vendor/python/pyodide.asm.js.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-worker",
+      [
+        "src/python/worker.js"
+      ],
+      "text"
+    ],
+    [
+      "res-py-addon-sqlite3",
+      [
+        "vendor/python/addon-sqlite3.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-addon-lzma",
+      [
+        "vendor/python/addon-lzma.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-addon-tzdata",
+      [
+        "vendor/python/addon-tzdata.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-addon-numpy",
+      [
+        "vendor/python/addon-numpy.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-addon-jieba",
+      [
+        "vendor/python/addon-jieba.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-addon-jieba-small",
+      [
+        "vendor/python/addon-jieba-small.gz"
+      ],
+      "base64"
+    ],
+    [
+      "res-py-database-checker",
+      [
+        "src/python/database_check.py"
       ],
       "text"
     ]

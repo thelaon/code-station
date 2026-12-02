@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{pat
 const {chromium}=require(process.env.CQUIZ_PLAYWRIGHT||'playwright');
 const root=path.resolve(__dirname,'..'),raw=fs.readFileSync(path.join(root,'examples/demo-bank/示例题库.json'),'utf8'),pack=JSON.parse(raw);
 const schema=require(path.join(root,'src/js/_question_pack_schema.js'));const checked=schema.check(pack);assert.equal(checked.ok,true,JSON.stringify(checked.errors));assert.equal(checked.summary.questions,27);assert.equal(checked.summary.papers,5);assert.equal(checked.summary.images,2);assert.equal(checked.summary.total,52);
-const app=path.resolve(process.env.CQUIZ_APP||process.argv[2]||path.join(root,'dist/发行版/做题器.html'));
+const app=path.resolve(process.env.CQUIZ_APP||process.argv[2]||path.join(root,'dist/发行版/代码航站.html'));
 const report={schema:checked.summary,answered:[],checks:[],errors:[],requests:[]};
 const code='#include <stdio.h>\nint main(void){int a,b;if(scanf("%d%d",&a,&b)!=2)return 0;printf("%d",a+b);return 0;}';
 (async()=>{const browser=await chromium.launch({channel:process.env.CQUIZ_BROWSER||'msedge',headless:true});try{

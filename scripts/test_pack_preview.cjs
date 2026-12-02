@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.CQUIZ_PLAYWRIGHT||'playwright');
 const root=path.resolve(__dirname,'..');
-const app=path.resolve(process.env.CQUIZ_APP||path.join(root,'做题器.html')),url=pathToFileURL(app).href;
+const app=path.resolve(process.env.CQUIZ_APP||path.join(root,'代码航站.html')),url=pathToFileURL(app).href;
 const fixture={format:'cquiz-choice-pack',version:1,id:'review-test',title:'Review test',source:'Synthetic UI test',revision:1,papers:[{
   id:'one',year:2026,title:'Test paper',code:'A',pointsPerQuestion:1,
   questions:Array.from({length:12},(_,i)=>({num:i+1,stem:'Question '+(i+1),options:{A:'One',B:'Two',C:'Three',D:'Four'},answer:'A',topic:'test',tags:['test'],analysis:'Synthetic analysis'}))

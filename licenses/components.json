@@ -75,6 +75,41 @@
       "source": "John R. Hauser 官方 SoftFloat-3e.zip，SHA-256 21130ce885d35c1fe73fc1e1bf2244178167e05c6747cad5f450cc991714c746。配套源码见运行组件对应源码包 quad/。",
       "version": "Release 3e",
       "pending": "本地集成于 2026-11-19，原上游源码和许可保留。"
+    },
+    {
+      "id": "python",
+      "name": "Pyodide 0.29.3 / CPython 3.13.2",
+      "pending": "隔离接入测试，尚未发布；固定官方运行文件的许可和源码入口见公开告示。",
+      "license": "MPL 2.0 / Python Software Foundation License",
+      "license_file": "licenses/PYODIDE-LICENSE.txt",
+      "files": [
+        "vendor/python/pyodide.asm.wasm.gz",
+        "vendor/python/python_stdlib.zip.gz",
+        "vendor/python/pyodide-lock.json.gz",
+        "vendor/python/pyodide.js.gz",
+        "vendor/python/pyodide.asm.js.gz"
+      ],
+      "purpose": "离线执行 Python 编程题；固定版本快照和公开接口降级。",
+      "source": "Pyodide 官方 npm 固定发行包，运行文件未经修改，仅 gzip 压缩。CPython 许可另附。",
+      "version": "0.29.3 / 3.13.2"
+    },
+    {
+      "id": "python-packages",
+      "name": "Python offline optional libraries",
+      "license": "PSF / MIT / BSD / IANA and upstream bundled terms",
+      "license_file": "licenses/PYTHON-PACKAGES.txt",
+      "files": [
+        "vendor/python/addon-sqlite3.gz",
+        "vendor/python/addon-lzma.gz",
+        "vendor/python/addon-tzdata.gz",
+        "vendor/python/addon-numpy.gz",
+        "vendor/python/addon-jieba.gz",
+        "vendor/python/addon-jieba-small.gz"
+      ],
+      "purpose": "按题声明，离线装载SQLite、压缩、时区、中文分词与数值库。",
+      "source": "Fixed upstream wheels and classic jieba files; package provenance and wheel metadata recorded under vendor/python.",
+      "version": "Pyodide 0.29.3 ABI; fixed package versions",
+      "pending": "本地开发接入，未发布；功能范围见Python能力说明。"
     }
   ]
 }
