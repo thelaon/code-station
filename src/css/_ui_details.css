@@ -56,3 +56,5 @@ html[data-ui-style=nasa] .practice-details .exam-clock .timer-display{background
 .deferred-program .pack-input-label{display:flex;flex-direction:column;gap:8px;margin:16px 0}.deferred-code{display:block;width:100%;min-height:300px;max-width:100%;resize:vertical;padding:12px;font:14px/1.6 Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 .deferred-program .program-stdin{display:block;width:100%;max-width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 .deferred-program>small{display:block;margin-top:8px}
+/* Keep the mode selector and header actions within narrow-screen columns. */
+@media(max-width:700px){header.top .header-tools{grid-column:1 / -1!important;grid-row:3!important;flex-wrap:wrap!important;justify-content:flex-end;min-width:0;max-width:100%}header.top .header-tools label{display:flex;align-items:center;gap:5px;max-width:100%;font-size:12px}header.top .header-tools select{min-width:0;max-width:100%}}

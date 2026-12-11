@@ -1,0 +1,14 @@
+Local stdio follow-up, 2026-12-10.
+Base: wasi-libc 161b3195fc2558d2b1ba3eb9ffae3b2b47407623, WASI SDK33.
+The weak gets compatibility object is linked in C99 as well as legacy mode;
+C11+ header visibility remains unchanged. EOF and read-error handling follow
+musl's implementation. Existing user strong definitions still win.
+NULL-name freopen supports regular in-memory files, resetting position, stream
+access/error/orientation state, truncating w modes, and applying append writes.
+It retains the existing inode and descriptor, including unlinked tmpfile data.
+Unsupported changes and flush failures close the stream and report failure.
+Named reopen delegates to the matched original library. stdio_impl.h is pinned
+private ABI and must be reviewed when changing SDK/libc/thread configuration.
+The browser host implements append flag changes/getters on regular files only.
+Unsupported nonblocking/durability flags fail, and quotas remain in force.
+Original licenses and notices remain in force. No original archive is replaced.

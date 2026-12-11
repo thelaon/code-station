@@ -1,123 +1,90 @@
-
-var CQuizProgrammingRuntime = (function () {
-  'use strict';
-  var tasks = new Map(), sequence = 0;
-  function now(){return performance.now();}
-  var fileLimitMessages = [
-    '',
-    '单个内存文件最多 32 MiB，本次写入未完成。',
-    '文件缓冲合计最多 128 MiB，包含打开流的副本和临时缓冲。',
-    '每个用例最多同时打开 32 个文件流。',
-    '每个用例最多保留 256 个命名文件。',
-    '文件路径最多 1024 字节。'
-  ];
-  function bounded(value, cap) {
-    var text=String(value || ''), enc=new TextEncoder(), raw=enc.encode(text);
-    if(raw.length<=cap)return text;
-    text=new TextDecoder().decode(raw.subarray(0,Math.max(0,cap)));
-    while(enc.encode(text).length>cap)text=text.slice(0,-1);
-    return text;
-  }
-  function resultStatus(r) {
-    if(r.errorCategory==='output_limit')return 'output_limit';
-    if(r.stackLimit)return 'stack_limit';
-    if(r.errorCategory==='tool'||r.errorCategory==='env')return 'tool_error';
-    if(r.aborted||/^TLE/.test(r.error || ''))return 'timeout';
-    if(r.error||!Number.isInteger(r.rc))return 'runtime_error';
-    return 'completed';
-  }
-  function resource(id) {
-    var node=document.getElementById(id);
-    if(!node)throw new Error('编程运行资源缺失：'+id);
-    return node.textContent;
-  }
-  // Keep one immutable module promise per actual embedded resource. Failed
-  // compilations are evicted, and replacing a resource replaces its entry.
-  var moduleResources = Object.create(null);
-  function compiledResource(id) {
-    var text=resource(id).trim(),entry=moduleResources[id];
-    if(entry&&entry.text===text)return {promise:entry.promise,hit:true};
-    entry={text:text};moduleResources[id]=entry;
-    entry.promise=Promise.resolve().then(function(){
-      return WebAssembly.compile(Uint8Array.from(atob(text),function(c){return c.charCodeAt(0);}));
-    }).catch(function(error){if(moduleResources[id]===entry)delete moduleResources[id];throw error;});
-    return {promise:entry.promise,hit:false};
-  }
-  function Client() {
-    this.pending=new Map();this.closed=false;
-    var code=['res-wabt','res-runtime','res-engine','res-worker','res-program-worker'].map(resource).join('\n');
-    var url=URL.createObjectURL(new Blob([code],{type:'application/javascript'}));
-    try{this.worker=new Worker(url);}finally{URL.revokeObjectURL(url);}
-    this.loaded=this.wait('loaded',20000);
-    this.worker.onmessage=function(event){
-      var m=event.data || {},key=m.type==='loaded'?'loaded':m.id,p=this.pending.get(key);
-      if(!p||m.type==='rx')return;
-      this.pending.delete(key);clearTimeout(p.timer);
-      if(m.type==='error')p.reject(new Error(m.message || '编程运行环境失败'));else p.resolve(m.result || m);
-    }.bind(this);
-    this.worker.onerror=function(event){event.preventDefault();this.close(new Error(event.message || '编程运行环境失败'));}.bind(this);
-  }
-  Client.prototype.wait=function(id,ms){
-    if(this.closed)return Promise.reject(new Error('任务已停止'));
-    return new Promise(function(resolve,reject){var timer=setTimeout(function(){this.close(new Error('编译或运行环境等待超时'));}.bind(this),ms);this.pending.set(id,{resolve:resolve,reject:reject,timer:timer});}.bind(this));
-  };
-  Client.prototype.request=function(message,ms){var id=++sequence,p=this.wait(id,ms || 20000);if(!this.closed){try{this.worker.postMessage(Object.assign({id:id},message));}catch(error){this.close(error);}}return p;};
-  Client.prototype.init=async function(){
-    var started=now();this.timings={};
-    var loaded=await this.loaded;if(loaded.missing&&loaded.missing.length)throw new Error('运行资源缺失：'+loaded.missing.join(','));
-    this.timings.workerLoadMs=now()-started;started=now();
-    var resources=['res-tcc','res-libc'].map(compiledResource);
-    this.timings.moduleCacheHits=resources.filter(function(entry){return entry.hit;}).length;
-    var modules=await Promise.all(resources.map(function(entry){return entry.promise;}));
-    this.timings.modulePrepareMs=now()-started;started=now();
-    await this.request({type:'init',tccModule:modules[0],libcModule:modules[1],resources:resource('res-ide')});
-    this.timings.hostInitMs=now()-started;
-  };
-  Client.prototype.close=function(reason){if(this.closed)return;this.closed=true;this.worker.terminate();this.pending.forEach(function(p){clearTimeout(p.timer);p.reject(reason || new Error('任务已停止'));});this.pending.clear();};
-  function cancel(requestId){var task=tasks.get(requestId);if(task){task.close();tasks.delete(requestId);}}
-  async function execute(request,context){
-    var started=now(),signal=context&&context.signal,client=null;
-    var abort=function(){if(client&&tasks.get(request.requestId)===client)cancel(request.requestId);else if(client)client.close();};
-    var response={protocol:1,requestId:request.requestId,status:'tool_error',diagnostics:'',cases:[]};
-    try{
-      if(!request||request.protocol!==1||typeof request.code!=='string'||!Array.isArray(request.tests)||request.tests.length<1||request.tests.length>32)throw new Error('编程运行请求无效');
-      if(signal&&signal.aborted)throw new Error('任务已停止');
-      cancel(request.requestId);
-      client=new Client();tasks.set(request.requestId,client);if(signal)signal.addEventListener('abort',abort,{once:true});
-      await client.init();
-      var compileStarted=now();
-      var compiled=await client.request({type:'compile',src:request.code});
-      response.timings=Object.assign({},client.timings,{compileRequestMs:now()-compileStarted,compiler:compiled.timings});
-      response.diagnostics=bounded(compiled.diagnostics,65536);
-      if(!compiled.ok){
-        var category=typeof JudgeDiagnostics==='object'?JudgeDiagnostics.classify(compiled.diagnostics,compiled.errorInfo):null;
-        response.status=category&&(category.verdict==='tool'||category.verdict==='env')?'tool_error':'compile_error';
-        return response;
-      }
-      for(var i=0;i<request.tests.length;i++){
-        var test=request.tests[i];
-        var files=StudyPackSchema.testFiles(test.inputFiles,test.expectedFiles);
-        var r=await client.request({type:'pilot-run',compilationId:compiled.compilationId,stdin:test.stdin,
-          inputFiles:files.inputFiles,outputNames:(files.outputFiles||[]).map(function(file){return file.name;})},6500);
-        var stdout=bounded(r.stdout,65536),remaining=65536-new TextEncoder().encode(stdout).length,stderr=bounded(r.stderr,remaining);
-        var status=resultStatus(r);
-
-        if(status==='completed'&&(stdout!==r.stdout||stderr!==r.stderr))status='tool_error';
-        var item={id:test.id,status:status,stdout:stdout,stderr:stderr,exitCode:r.rc,ms:r.ms,timings:r.timings,stdoutBytes:r.stdoutBytes,stderrBytes:r.stderrBytes};
-        if(fileLimitMessages[r.fileLimit])item.fileLimit=fileLimitMessages[r.fileLimit];
-        if(r.fileFlushFailed)item.fileFlushFailed=true;
-        if(r.outputFiles)item.outputFiles=r.outputFiles;
-        response.cases.push(item);
-      }
-      response.status='completed';return response;
-    }catch(e){response.status='tool_error';response.diagnostics=bounded(e&&e.message || e,65536);response.cases=[];return response;}
-    finally{response.timings=response.timings||{};response.timings.totalMs=now()-started;if(signal)signal.removeEventListener('abort',abort);if(client)client.close();if(tasks.get(request.requestId)===client)tasks.delete(request.requestId);}
-  }
-  var adapter={protocol:1,name:'TCC 本地离线运行 · 稳定配套内核',responseWaitMs:120000,execute:execute,cancel:cancel};
-  return {adapter:adapter,execute:execute,cancel:cancel,resultStatus:resultStatus,bounded:bounded};
-}());
-if(typeof window==='object'){
-  window.CQuizProgrammingRuntime=CQuizProgrammingRuntime;
-  if(window.CQuizProgramming&&typeof Worker==='function')window.CQuizProgramming.connect(CQuizProgrammingRuntime.adapter);
+window.CQ_CLANG_COMPILE_ARGS=["-D_WASI_EMULATED_SIGNAL", "-target-feature", "+exception-handling", "-target-feature", "+multivalue", "-target-feature", "+reference-types", "-exception-model=wasm", "-mllvm", "-wasm-enable-sjlj", "-mllvm", "-wasm-use-legacy-eh=false", "-D_WASI_EMULATED_PROCESS_CLOCKS"];
+(function(){
+ 'use strict';
+function guardPreparation(pending,isClosed,closedError,make) {
+ const key=Symbol('resource preparation');
+ return new Promise((resolve,reject)=>{
+  if(isClosed()){reject(closedError());return;}
+  const p={resolve,reject,timer:null};pending.set(key,p);
+  const check=()=>{if(isClosed()||pending.get(key)!==p)throw closedError();};
+  Promise.resolve().then(()=>{check();return make(check);}).then(value=>{
+   if(pending.get(key)!==p)return;
+   pending.delete(key);resolve(value);
+  },error=>{if(pending.get(key)===p){pending.delete(key);reject(error);}});
+ });
 }
-if(typeof module==='object'&&module.exports)module.exports=CQuizProgrammingRuntime;
+
+ const tasks=new Map(),queue=[],encoder=new TextEncoder();let active=null,draining=false,compiler=null,compilerReady=null,assets=null,seq=0;
+ const metrics={compilerStarts:0,compilerStops:0,executionStarts:0,executionStops:0};
+ const fileMessages=['','单个内存文件最多 32 MiB，本次写入未完成。','文件数据缓冲最多 128 MiB，本次操作未完成。','最多同时打开 32 个文件或目录。','最多保留 256 个文件或目录项。','文件路径最多 1024 字节。'];
+ const aborted=()=>Object.assign(new Error('任务已停止'),{name:'AbortError'});
+ const resource=id=>{const n=document.getElementById(id);if(!n)throw Error('Clang 运行资源缺失');return n.textContent;};
+ const decode=s=>new TextDecoder().decode(Uint8Array.from(atob(s.trim()),x=>x.charCodeAt(0)));
+ const source=()=>['cq-clang-bundle','cq-clang-encoding','cq-clang-worker'].map(id=>decode(resource(id))).join('\n');
+ const bounded=(s,cap)=>{const b=encoder.encode(String(s||''));if(b.length<=cap)return String(s||'');let t=new TextDecoder().decode(b.subarray(0,cap));while(encoder.encode(t).length>cap)t=t.slice(0,-1);return t;};
+ const diagnostics=s=>bounded(String(s||'').replace(/\u001b\[[0-9;]*[A-Za-z]/g,'').split(/\r?\n/).map(x=>x.trimEnd()).filter(x=>x&&!/^\s*>|^\s*done\.?\s*$/.test(x)).join('\n'),65536);
+ function client(expectReady,kind){
+  const blob=URL.createObjectURL(new Blob([source()],{type:'text/javascript'}));let worker;try{worker=new Worker(blob);}finally{URL.revokeObjectURL(blob);}
+  metrics[kind+'Starts']++;const pending=new Map();let closed=false,startupStage='resources';
+  const close=reason=>{if(closed)return;closed=true;worker.terminate();metrics[kind+'Stops']++;for(const p of pending.values()){clearTimeout(p.timer);p.reject(reason||aborted());}pending.clear();};
+  function wait(id,ms){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>close(Object.assign(Error(id==='ready'?(startupStage==='resources'?'运行资源准备超时':'编译环境初始化超时'):'执行等待超时'),{timeout:true})),ms);pending.set(id,{resolve,reject,timer});});}
+  const ready=expectReady?wait('ready',20000):Promise.resolve();ready.catch(()=>{});
+  worker.onmessage=({data:m})=>{if(closed)return;if(!m||typeof m!=='object'||typeof m.type!=='string'){close(Error('运行环境返回无效消息'));return;}if(m.type==='rx')return;const key=m.type==='ready'?'ready':m.id,p=pending.get(key);if(!p){if(m.type==='error'&&m.id==null)close(Error(m.message||'运行环境初始化失败'));return;}pending.delete(key);clearTimeout(p.timer);m.type==='error'?p.reject(Error(m.message||'运行环境失败')):p.resolve(m.result||m);};
+  worker.onerror=e=>{e.preventDefault();close(Error(e.message||'运行环境失败'));};
+  worker.addEventListener('messageerror',()=>close(Error('运行环境消息读取失败')));
+  return {worker,ready,close,prepare:make=>guardPreparation(pending,()=>closed,aborted,make),initializing(){startupStage='initializing';},request(message,ms){if(closed)return Promise.reject(aborted());const id=++seq,result=wait(id,ms);try{worker.postMessage({...message,id});}catch(e){close(e);}return result;},get closed(){return closed;}};
+ }
+ function closeCompiler(reason){if(compiler)compiler.close(reason);compiler=null;compilerReady=null;}
+ function assertLive(task){if(task.cancelled)throw aborted();}
+ async function prepareCompiler(task){
+  if(compiler&&!compiler.closed&&compilerReady)return compilerReady;
+  task.phase='initializing';const c=client(true,'compiler');compiler=c;
+  compilerReady=(async()=>{
+   const transfer=await c.prepare(async check=>{
+    check();assertLive(task);
+    if(!assets){assets=JSON.parse(resource('cq-clang-assets')).map(a=>({...a,blob:new Blob([Uint8Array.from(atob(a.base64),x=>x.charCodeAt(0))]),base64:undefined}));document.getElementById('cq-clang-assets').remove();}
+    const transfer=[];for(const a of assets){check();assertLive(task);const buffer=await a.blob.arrayBuffer();check();assertLive(task);transfer.push({path:a.path,sha256:a.sha256,buffer});}return transfer;
+   });
+   assertLive(task);if(compiler!==c)throw aborted();c.initializing();c.worker.postMessage({type:'init',assets:transfer},transfer.map(a=>a.buffer));await c.ready;assertLive(task);return c;
+  })();try{return await compilerReady;}catch(e){if(compiler===c)closeCompiler(e);throw e;}
+ }
+ function failure(request,message){return {protocol:1,requestId:request.requestId,status:'tool_error',diagnostics:bounded(message,65536),cases:[]};}
+ function settle(task,response){if(task.settled)return;task.settled=true;if(task.signal)task.signal.removeEventListener('abort',task.abort);if(tasks.get(task.request.requestId)===task)tasks.delete(task.request.requestId);task.resolve(response);}
+ function cancel(id){const task=tasks.get(id);if(!task)return;task.cancelled=true;if(active===task){if(task.execution)task.execution.close();if(task.phase==='initializing'||task.phase==='compiling')closeCompiler(aborted());}settle(task,failure(task.request,'任务已停止'));}
+ async function run(task){
+  const r=task.request;assertLive(task);const c=await prepareCompiler(task);assertLive(task);task.phase='compiling';
+  let built;try{built=await c.request({type:'compile',code:r.code,languageMode:r.languageMode,encoding:r.encoding||'utf-8',linkProfile:'all',compileArgs:window.CQ_CLANG_COMPILE_ARGS},60000);}catch(e){if(compiler===c)closeCompiler(e);throw e;}
+  assertLive(task);const result={protocol:1,requestId:r.requestId,status:built.ok?'completed':'compile_error',diagnostics:diagnostics(built.diagnostics),entryCompatibility:built.entryCompatibility,cases:[]};if(!built.ok)return result;if(r.kind==='compile-only')return result;
+  for(const t of r.tests){
+   assertLive(task);task.phase='running';const files=StudyPackSchema.testFiles(t.inputFiles,t.expectedFiles),e=client(false,'execution');task.execution=e;
+   let out;try{out=await e.request({type:'execute',artifact:built.artifact,stdin:t.stdin||'',encoding:r.encoding||'utf-8',inputFiles:files.inputFiles||[],outputNames:(files.outputFiles||[]).map(f=>f.name)},2000);}catch(error){assertLive(task);if(error.timeout)out={status:'timeout',stdout:'',stderr:'',exitCode:null};else throw error;}finally{e.close();if(task.execution===e)task.execution=null;}
+   assertLive(task);let status=out.fileFlushFailed?'runtime_error':out.status,stdout=bounded(out.stdout,65536),stderr=bounded(out.stderr,65536-encoder.encode(stdout).length);if(status==='completed'&&(stdout!==out.stdout||stderr!==out.stderr))status='tool_error';
+   const item={id:t.id,status,stdout,stderr,exitCode:out.exitCode,ms:out.runMs,stdoutBytes:out.stdoutBytes,stderrBytes:out.stderrBytes};
+   if(fileMessages[out.fileLimit])item.fileLimit=fileMessages[out.fileLimit];if(out.fileFlushFailed)item.fileFlushFailed=true;
+   if(status==='completed'&&out.exitCode===0&&!out.fileFlushFailed)item.outputFiles=out.outputFiles||[];
+   result.cases.push(item);
+  }return result;
+ }
+ async function drain(){if(draining)return;draining=true;try{while(queue.length){const task=queue.shift();if(task.cancelled||task.settled)continue;active=task;try{settle(task,await run(task));}catch(e){settle(task,failure(task.request,e.message||String(e)));}finally{if(active===task)active=null;}}}finally{draining=false;}}
+ function execute(request,context){
+  try{if(!request||request.protocol!==1||typeof request.requestId!=='string'||!request.requestId||typeof request.code!=='string'||encoder.encode(request.code).length>65536||!Array.isArray(request.tests)||request.tests.length<1||request.tests.length>32)throw Error('编程运行请求无效');const seen=new Set();for(const t of request.tests){if(!t||typeof t.id!=='string'||seen.has(t.id)||typeof t.stdin!=='string'||encoder.encode(t.stdin).length>16384)throw Error('测试用例无效');seen.add(t.id);StudyPackSchema.testFiles(t.inputFiles,t.expectedFiles);}}catch(e){return Promise.resolve(failure(request||{},e.message));}
+  initModeControl();const mode=request.languageMode||document.getElementById('cq-c-mode')?.value||'legacy';if(!['c99','legacy'].includes(mode))return Promise.resolve(failure(request,'C 模式无效'));
+  const signal=context&&context.signal;if(signal?.aborted)return Promise.resolve(failure(request,'任务已停止'));cancel(request.requestId);
+  return new Promise(resolve=>{const task={request:JSON.parse(JSON.stringify({...request,languageMode:mode})),signal,resolve,cancelled:false,settled:false,phase:'queued',execution:null};task.abort=()=>cancel(task.request.requestId);tasks.set(task.request.requestId,task);if(signal)signal.addEventListener('abort',task.abort,{once:true});queue.push(task);drain();});
+ }
+ function shutdown(){for(const id of [...tasks.keys()])cancel(id);closeCompiler(aborted());}
+ function cancelPreviews(){for(const task of [...tasks.values()])if(task.request.requestId.startsWith('paper-run-'))cancel(task.request.requestId);}
+ let modeBound=false;const modeKey='cqframe.clang.c-mode.v1';
+ function initModeControl(){const modeControl=document.getElementById('cq-c-mode');if(!modeControl||modeBound)return;modeBound=true;
+  try{const saved=localStorage.getItem(modeKey);if(['legacy','c99'].includes(saved))modeControl.value=saved;}catch(_){}
+  modeControl.addEventListener('change',()=>{shutdown();try{localStorage.setItem(modeKey,modeControl.value);}catch(_){}});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initModeControl,{once:true});else initModeControl();
+ const adapter={protocol:1,name:'Clang C 本机运行',responseWaitMs:120000,execute,cancel};
+ window.CQuizClangRuntime={adapter,execute,cancel,shutdown,cancelPreviews,inspect:()=>({active:active&&!active.settled?{id:active.request.requestId,phase:active.phase}:null,queued:queue.filter(t=>!t.settled).map(t=>t.request.requestId),tasks:tasks.size,compilerRunning:!!compiler&&!compiler.closed,metrics:{...metrics}})};
+ window.CQuizProgrammingRuntime=window.CQuizClangRuntime;
+ window.addEventListener('pagehide',shutdown);document.addEventListener('visibilitychange',()=>{if(document.hidden)shutdown();});
+ if(window.CQuizProgramming)window.CQuizProgramming.connect(adapter);
+})();
+
+var CQuizProgrammingRuntime=window.CQuizClangRuntime;

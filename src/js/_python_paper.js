@@ -5,10 +5,10 @@
   function execute(request,context){
     var language=request.language===undefined?'c':request.language;
     if(language==='python')return CQuizPythonRuntime.execute(request,context);
-    if(language==='c')return requestC(request,context);
+    if(language==='c'){var identity=window.CEnvironment?CEnvironment.current():{engine:'clang',mode:'legacy'};var runner=identity.engine==='tcc'?CQuizTccRuntime:{execute:requestC};return runner.execute(Object.assign({},request,{languageMode:request.languageMode||identity.mode}),context);}
     return Promise.resolve({protocol:1,requestId:request.requestId,status:'tool_error',diagnostics:'不支持此语言：'+language,cases:[]});
   }
-  function cancel(id){CQuizPythonRuntime.cancel(id);return cancelC(id);}
+  function cancel(id){CQuizTccRuntime.cancel(id);CQuizPythonRuntime.cancel(id);return cancelC(id);}
   c.execute=execute;c.cancel=cancel;
   var adapter={protocol:1,name:'C / Python 本机离线运行',responseWaitMs:120000,execute:execute,cancel:cancel};
   c.adapter=adapter;

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "app_version": "v0.3.0",
+  "app_version": "v0.4.1",
   "default_profile": "public",
   "third_party": {
     "inventory": "licenses/components.json",
@@ -19,7 +19,21 @@
       "licenses/PYODIDE-LICENSE.txt",
       "licenses/PYTHON-LICENSE.txt",
       "licenses/PYTHON-PACKAGES.txt",
-      "licenses/LIBLZMA-NOTICES.txt"
+      "licenses/LIBLZMA-NOTICES.txt",
+      "licenses/clang/BROWSER-WASI-LICENSE-APACHE.txt",
+      "licenses/clang/BROWSER-WASI-LICENSE-MIT.txt",
+      "licenses/clang/CLANG-WASM-LICENSE.txt",
+      "licenses/clang/CLANG-WASM-THIRD-PARTY-NOTICES.md",
+      "licenses/clang/LLVM-LICENSE.txt",
+      "licenses/clang/WASI-LIBC-LICENSE-APACHE-LLVM.txt",
+      "licenses/clang/WASI-LIBC-LICENSE-MIT.txt",
+      "licenses/clang/WASI-LIBC-LICENSE.txt",
+      "licenses/clang/LOCAL-COMPAT-MODIFICATIONS.txt",
+      "licenses/clang/LOCAL-KNOWN-ERRORS.txt",
+      "licenses/clang/LOCAL-PROCESS-LOCALE-CHANGES.txt",
+      "licenses/clang/LOCAL-STARTUP-GUARD.txt",
+      "licenses/clang/LOCAL-STDIO-CHANGES.txt",
+      "licenses/clang/LOCAL-WORKER-RECOVERY.txt"
     ],
     "wabt_notice_record": "third_party/wabt-1.0.37/notice-delivery.json"
   },
@@ -36,6 +50,7 @@
   ],
   "scripts": [
     "src/js/_python_libraries.js",
+    "src/js/_output_comparisons.js",
     "src/js/_study_pack_schema.js",
     "src/js/_question_pack_schema.js",
     "src/js/_objective_questions.js",
@@ -43,18 +58,23 @@
     "src/js/_pack_review.js",
     "src/js/_question_packs.js",
     "src/js/_visual_style.js",
+    "src/js/_manual_review.js",
     "src/js/_study_pages.js",
     "src/js/_programming.js",
+    "src/js/_tcc_restore.js",
     "src/js/_programming_runtime.js",
+    "src/js/_clang_fix.js",
     "src/js/_classic_ui.js",
     "src/js/_program_practice.js",
     "src/js/_settings_help.js",
     "src/js/_record_backup.js",
     "src/js/_ui_details.js",
     "src/js/_python_runtime.js",
+    "src/js/_python_structure.js",
     "src/js/_python_exercises.js",
     "src/js/_python_parts.js",
-    "src/js/_python_paper.js"
+    "src/js/_python_paper.js",
+    "src/js/_c_identity.js"
   ],
   "frontend": "src/js/_fix_code.js",
   "engine": [
@@ -215,6 +235,41 @@
         "src/python/database_check.py"
       ],
       "text"
+    ],
+    [
+      "res-py-structure-checker",
+      [
+        "src/python/structure_check.py"
+      ],
+      "text"
+    ],
+    [
+      "cq-clang-bundle",
+      [
+        "vendor/clang/cq-clang-bundle.js"
+      ],
+      "base64"
+    ],
+    [
+      "cq-clang-assets",
+      [
+        "vendor/clang/cq-clang-assets.json"
+      ],
+      "text"
+    ],
+    [
+      "cq-clang-encoding",
+      [
+        "vendor/clang/cq-clang-encoding.js"
+      ],
+      "base64"
+    ],
+    [
+      "cq-clang-worker",
+      [
+        "vendor/clang/cq-clang-worker.js"
+      ],
+      "base64"
     ]
   ],
   "bootstrap": "src/js/_storage_safety.js"

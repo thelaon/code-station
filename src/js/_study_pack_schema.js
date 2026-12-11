@@ -2,6 +2,7 @@
 var StudyPackSchema=(function(){
   var TYPES=['code_blank','fix','program'];
   function libraries(){return typeof PythonLibraries!=='undefined'?PythonLibraries:require('./_python_libraries.js');}
+  function comparisons(){return typeof OutputComparisons!=='undefined'?OutputComparisons:require('./_output_comparisons.js');}
   function codeType(t){return TYPES.indexOf(t)>=0;}
   // FNV-1a 64 identifies scoring-shape changes; this is not a grade signature.
   // Two 32-bit limbs keep the synchronous schema/backup path independent of crypto APIs.
@@ -57,7 +58,7 @@ var StudyPackSchema=(function(){
     function fields(v,keys,p){if(!object(v)){fail(p,'需要对象');return false;}Object.keys(v).forEach(function(k){if(keys.indexOf(k)<0)fail(p+'.'+k,'不支持此字段');});return true;}
     function text(v,p,max,empty){if(typeof v!=='string'||(max===65536||max===16384?new TextEncoder().encode(v).length:v.length)>max||(!empty&&!v.trim())){fail(p,'文本缺失或超出长度限制');return '';}return v;}
     function list(v,p,max,min){if(!Array.isArray(v)||v.length<(min===undefined?1:min)||v.length>max){fail(p,'数组数量不符合限制');return [];}return v;}
-    if(![1,2,3,4,5].includes(input.version))fail('题包.version','study-pack仅支持版本1至5');
+    if(![1,2,3,4,5,6,7,8].includes(input.version))fail('题包.version','study-pack仅支持版本1至8');
     if(new TextEncoder().encode(JSON.stringify(input)).length>2*1024*1024)fail('题包大小','题包超过2MiB限制');
     var synthetic=JSON.parse(JSON.stringify(input)),normalized=[];synthetic.format='cquiz-objective-pack';synthetic.version=3;
     if(Array.isArray(synthetic.papers))synthetic.papers.forEach(function(p,i){
@@ -69,7 +70,8 @@ var StudyPackSchema=(function(){
         var allowed=['num','type','stem','topic','tags','analysis','images','points'];
         allowed=allowed.concat(kind==='code_blank'?['code','blanks','pitfall','legacy_note','blank_analysis']:kind==='fix'?['code','faults','tests','quirks']:['input','output','rangeNote','starter','examples','tests','provenance','title','language']);
         if(input.version>=4&&kind!=='program')allowed=allowed.concat(['language','grading'],kind==='code_blank'?['tests']:['requireMarker']);
-        if(input.version>=5&&q.language==='python')allowed.push('pythonLibraries');
+        if(input.version>=5&&q.language==='python')allowed.push('pythonLibraries');if(input.version>=7&&q.language==='python'&&kind!=='program')allowed.push('manualReview');
+        if(input.version>=8&&kind==='fix'&&q.language==='python')allowed.push('structureRule');
         fields(q,allowed,at);if(q.group!==undefined)fail(at,'程序类题目本版不支持小问分组');
         var item={type:kind};
         if(kind!=='program'&&input.version>=4){
@@ -90,7 +92,7 @@ var StudyPackSchema=(function(){
           }else if(q.pythonLibraries!==undefined)fail(at,'pythonLibraries仅用于版本5 Python题');
           var seen=Object.create(null);
           return list(q.tests,at+'测试点',32).map(function(t){
-            if(!fields(t,['id','stdin','stdout','stdoutAlternatives','kind','tags','basis','inputFiles','outputFiles','checkStdout','windowsPaths'].concat(input.version>=5?['databaseChecks']:[]),at+'测试点'))return {};
+            if(!fields(t,['id','stdin','stdout','stdoutAlternatives','kind','tags','basis','inputFiles','outputFiles','checkStdout','windowsPaths'].concat(input.version>=5?['databaseChecks']:[]).concat(input.version>=6&&item.language==='python'?['outputCompare','fileComparisons']:[]),at+'测试点'))return {};
             var id=text(t.id,at+'测试标识',120,false),meta={};
             if(seen[id])fail(at,'测试标识重复');
             seen[id]=true;
@@ -109,6 +111,16 @@ var StudyPackSchema=(function(){
             }
             if(meta.outputFiles&&meta.checkStdout!==true&&(t.stdout!==''||t.stdoutAlternatives!==undefined))fail(at,'仅按文件判分的用例 stdout 须为空，不设置等价标准输出');
             if(t.stdoutAlternatives!==undefined)meta.stdoutAlternatives=list(t.stdoutAlternatives,at+'候选输出',3).map(function(value){return text(value,at+'候选输出',65536,true);});
+            if(input.version>=6&&item.language==='python'&&(t.outputCompare!==undefined||t.fileComparisons!==undefined)){
+              try{
+                if(t.outputCompare!==undefined){meta.outputCompare=comparisons().normalize(t.outputCompare);if(meta.outputCompare.mode==='textCondition'&&item.grading==='parts')throw new Error('输出条件仅用于整题判分；不支持逐空或逐处部分分');}
+                if(t.fileComparisons!==undefined){
+                  if(!Array.isArray(t.fileComparisons))throw new Error('fileComparisons须为数组');
+                  meta.fileComparisons=t.fileComparisons.map(function(r){return comparisons().normalize(r,true);});
+                }
+                comparisons().validateTest(Object.assign({},meta,{comparisonProtocol:1,expected:t.stdout,expectedAlternatives:t.stdoutAlternatives,expectedFiles:meta.outputFiles}));
+              }catch(e){fail(at+'测试比较',e.message);}
+            }
             if(t.tags!==undefined)meta.tags=list(t.tags,at+'测试标签',20,0).map(function(x){return text(x,at+'标签',100,false);});
             if(t.basis!==undefined)meta.basis=text(t.basis,at+'测试依据',10000,true);
             return Object.assign(meta,{id:id,stdin:text(t.stdin,at+'输入',16384,true),stdout:text(t.stdout,at+'输出',65536,true),kind:t.kind===undefined?'derived':text(t.kind,at+'测试类别',100,false)});
@@ -156,6 +168,8 @@ var StudyPackSchema=(function(){
           delete item.code;
         }
         if(kind!=='program'&&item.language==='python')item.tests=executableTests();
+        if(q.structureRule!==undefined){if(input.version<8||kind!=='fix'||item.language!=='python'||!q.structureRule||Array.isArray(q.structureRule)||Object.keys(q.structureRule).length!==1||q.structureRule.mode!=='statementLayout')fail(at,'结构规则仅支持版本8 Python改错 statementLayout');else item.structureRule={mode:'statementLayout'};}
+        if(q.manualReview!==undefined){if(input.version<7||item.language!=='python'||item.grading!=='parts'||typeof q.manualReview!=='boolean')fail(at,'人工复核仅用于版本7 Python parts填空改错');else if(q.manualReview)item.manualReview=true;}
         if(item.grading==='parts'){
           var count=kind==='code_blank'?item.blanks.length:item.faults.length;
           if(count>8||item.tests.length>8||(count+2)*item.tests.length>24)fail(at,'部分分最多8个空/处、8个测试点，最坏计划最多24次测试点运行；请缩小用例组合');
@@ -194,7 +208,7 @@ var StudyPackSchema=(function(){
         var item={num:q.num,stem:q.stem,topic:q.topic,tags:q.tags,analysis:q.analysis,imgs:imgs};
         if(q.language==='python'&&pack.version>=5){
           item.pythonLibraries=libraries().normalize(q.pythonLibraries);item.environmentId=libraries().environment(item.pythonLibraries);
-          item.scoringId='py-v5:'+fingerprint(JSON.stringify([q.type,q.grading,q.code,q.blanks,q.faults,!!q.requireMarker,points,item.environmentId,q.tests]));
+          item.scoringId=(pack.version>=8?'py-v8:':pack.version>=7?'py-v7:':pack.version>=6?'py-v6:':'py-v5:')+fingerprint(JSON.stringify([q.type,q.grading,q.code,q.blanks,q.faults,!!q.requireMarker,points,item.environmentId,q.tests].concat(pack.version>=7?[!!q.manualReview]:[]).concat(pack.version>=8?[q.structureRule||null]:[])));if(q.manualReview===true)item.manualReview=true;if(q.structureRule)item.structureRule=q.structureRule;
         }
         if(q.language==='python'){item.language='python';item.grading=q.grading;if(q.grading==='parts')item.rubricId=rubricId(q,points)+(item.scoringId?':'+item.scoringId:'');item.requireMarker=q.requireMarker;item.tests=q.tests.map(function(test){return test.inputFiles||test.outputFiles?Object.assign({},test,{fileProtocol:pack.version>=5?4:3}):test;});}
         if(q.type==='code_blank'){Object.assign(item,{code:q.code,blankNums:q.blanks.map(function(b){return b.num;}),answers:q.blanks.map(function(b){return b.answers.slice();}),per:points/q.blanks.length,total:points,pitfall:q.pitfall||'',legacy_note:q.legacy_note||'',blank_analysis:q.blank_analysis||[]});p.codeBlankQuestions.push(item);}

@@ -13,6 +13,9 @@ var ProgrammingPage=(function(){
     if(c.checkStdout!==undefined)test.checkStdout=c.checkStdout;
     if(c.windowsPaths!==undefined)test.windowsPaths=c.windowsPaths;
     if(c.databaseChecks!==undefined)test.databaseChecks=c.databaseChecks;
+    if(c.outputCompare!==undefined)test.outputCompare=c.outputCompare;
+    if(c.fileComparisons!==undefined)test.fileComparisons=c.fileComparisons;
+    if(c.outputCompare!==undefined||c.fileComparisons!==undefined)test.comparisonProtocol=1;
     return test;
   }
   function previewTest(q,stdin){
@@ -56,7 +59,7 @@ var ProgrammingPage=(function(){
     }catch(error){}
     return 'Base64 '+(truncated?btoa(raw):file.data)+suffix;
   }
-  function matchesExpected(actual,test){var candidates=[test.expected];if(test.expectedAlternatives!==undefined){if(!Array.isArray(test.expectedAlternatives)||test.expectedAlternatives.length<1||test.expectedAlternatives.length>3)throw new Error('候选输出数量无效');candidates=candidates.concat(test.expectedAlternatives);}return candidates.some(function(value){if(typeof value!=='string'||bytes(value)>MAX_OUTPUT)throw new Error('候选输出无效或超限');return normalize(actual)===normalize(value);});}
+  function matchesExpected(actual,test){if(test.outputCompare!==undefined)return OutputComparisons.compare(actual,test.expected,test.outputCompare);var candidates=[test.expected];if(test.expectedAlternatives!==undefined){if(!Array.isArray(test.expectedAlternatives)||test.expectedAlternatives.length<1||test.expectedAlternatives.length>3)throw new Error('候选输出数量无效');candidates=candidates.concat(test.expectedAlternatives);}return candidates.some(function(value){if(typeof value!=='string'||bytes(value)>MAX_OUTPUT)throw new Error('候选输出无效或超限');return normalize(actual)===normalize(value);});}
   function validateWorkspace(input,ids){
     if(!input||input.format!=='cquiz-programming-workspace'||input.version!==1||!input.drafts||typeof input.drafts!=='object'||Array.isArray(input.drafts))throw new Error('需要版本1的编程草稿备份。');
     if(ids.indexOf(input.selected)<0)throw new Error('备份选题不存在，请使用对应版本的题目。');
@@ -70,6 +73,7 @@ var ProgrammingPage=(function(){
     return {text:text.slice(0,first)+lines.join('\n')+text.slice(last),start:Math.max(first,start+startDelta),end:Math.max(first,end+total)};
   }
   function inspectResponse(request,response){
+    request.tests.forEach(function(test){if(test.outputCompare!==undefined||test.fileComparisons!==undefined){if(request.language!=='python')throw new Error('新比较方式仅用于Python');OutputComparisons.validateTest(test);}});
     function text(s,label,max){if(typeof s!=='string'||bytes(s)>max)throw new Error(label+'无效或超过展示上限');return s;}
     if(!response||response.protocol!==1||response.requestId!==request.requestId)throw new Error('运行回包版本或任务标识不匹配');
     if(response.status==='completed'&&request.pythonLibraries!==undefined&&response.environmentId!==PythonLibraries.environment(request.pythonLibraries))throw new Error('运行器未确认所需Python库配置');
@@ -83,7 +87,7 @@ var ProgrammingPage=(function(){
       var stdout=text(c.stdout,'标准输出',MAX_OUTPUT),stderr=text(c.stderr===undefined?'':c.stderr,'标准错误',MAX_OUTPUT);
       if(bytes(stdout)+bytes(stderr)>MAX_OUTPUT)throw new Error('回包合计输出超出展示上限');
       if(c.status==='completed'&&!Number.isInteger(c.exitCode))throw new Error('正常运行结果缺少退出码');
-      var kind=c.status,actualFiles=[];
+      var kind=c.fileFlushFailed===true?'runtime_error':c.status,actualFiles=[];
       if(kind==='completed'){
         if(t.fileProtocol>=2&&c.fileProtocol!==t.fileProtocol)throw new Error('运行引擎未确认文件协议'+t.fileProtocol+'，请更新运行器');
         if(t.windowsPaths===true&&c.windowsPaths!==true)throw new Error('运行引擎未确认 Windows 路径映射，请更新运行器');
@@ -94,13 +98,13 @@ var ProgrammingPage=(function(){
           else if(t.expectedFiles){
             var dbs=t.databaseChecks||[];
             if(dbs.length&&(c.databaseProtocol!==1||!Array.isArray(c.databaseResults)||c.databaseResults.length!==dbs.length||!c.databaseResults.every(function(r,i){return r&&r.file===dbs[i].file&&typeof r.good==='boolean'&&typeof r.reason==='string'&&r.reason.length<=200;})))throw new Error('运行器未完整确认数据库内容核对');
-            kind=actualFiles.every(function(file,i){var index=dbs.findIndex(function(db){return db.file===file.name;});return file.state==='present'&&(index>=0?c.databaseResults[index].good:file.data===t.expectedFiles[i].data);})&&(t.checkStdout!==true||matchesExpected(stdout,t))?'pass':'wrong_output';
+            kind=actualFiles.every(function(file,i){var index=dbs.findIndex(function(db){return db.file===file.name;}),rule=(t.fileComparisons||[]).find(function(r){return r.file===file.name;});return file.state==='present'&&(index>=0?c.databaseResults[index].good:rule?OutputComparisons.fileMatch(file,t.expectedFiles[i],rule):file.data===t.expectedFiles[i].data);})&&(t.checkStdout!==true||matchesExpected(stdout,t))?'pass':'wrong_output';
           }
           else kind=matchesExpected(stdout,t)?'pass':'wrong_output';
         }
       }
       return {id:t.id,stdin:t.stdin,expected:t.expected,stdout:stdout,stderr:stderr,exitCode:c.exitCode,
-        kind:kind,inputFiles:t.inputFiles,expectedFiles:t.expectedFiles,outputFiles:actualFiles,expectedAlternatives:t.expectedAlternatives,checkStdout:t.checkStdout,databaseResults:c.databaseResults};
+        kind:kind,inputFiles:t.inputFiles,expectedFiles:t.expectedFiles,outputFiles:actualFiles,expectedAlternatives:t.expectedAlternatives,checkStdout:t.checkStdout,databaseResults:c.databaseResults,outputCompare:t.outputCompare,fileComparisons:t.fileComparisons};
     });
     items.forEach(function(item){
       var limit=map[item.id].fileLimit;
@@ -175,11 +179,13 @@ var ProgrammingPage=(function(){
       if(c.expected!==undefined&&(!c.expectedFiles||c.checkStdout===true)){
         var expected=node('div');
         field('预期输出',c.expected,expected);
+        if(c.outputCompare)expected.appendChild(node('p','note',OutputComparisons.describe(c.outputCompare)));
         (c.expectedAlternatives||[]).forEach(function(value){field('也接受以下输出',value,expected);});
         outputs.classList.add('program-case-compare');
         outputs.appendChild(expected);
       }
       details.appendChild(outputs);
+      if(!selfTest)(c.fileComparisons||[]).forEach(function(rule){details.appendChild(node('p','note','文件 '+rule.file+'：'+OutputComparisons.describe(rule)+' · '+rule.encoding));});
       fileFields('实际输出文件',c.outputFiles,details);
       if(!selfTest){fileFields('预期输出文件',(c.expectedFiles||[]).filter(function(f){return !(c.databaseResults||[]).some(function(db){return db.file===f.name;});}),details);(c.databaseResults||[]).forEach(function(db){details.appendChild(node('p','note','数据库 '+db.file+'：'+(db.good?'表数据符合':db.reason)));});}
       if(c.stderr)field('标准错误',c.stderr,details);

@@ -13,6 +13,7 @@
     "runtime": "基于 44670/tcc-wasm 的浏览器运行桥，包含本项目修改。对应源码及修改说明随附于源码包。",
     "softfloat": "Berkeley SoftFloat 3e，binary128 运算与转换。源码及原许可随包提供。",
     "python": "Pyodide 0.29.3 官方 npm 发行包内的未修改运行文件，仅作 gzip 压缩；内置 CPython 3.13.2。MPL 2.0 与 CPython 许可原文随页提供。源码入口 https://github.com/pyodide/pyodide/tree/0.29.3 和 https://github.com/python/cpython/tree/v3.13.2。",
-    "python-packages": "固定Pyodide 0.29.3官方可选轮子；jieba0.42.1传统模块按未修改源码封装，省略Paddle模型，附安装元数据、RECORD与MIT许可。来源与指纹见vendor/python/PACKAGES.json。"
+    "python-packages": "固定Pyodide 0.29.3官方可选轮子；jieba0.42.1传统模块按未修改源码封装，省略Paddle模型，附安装元数据、RECORD与MIT许可。来源与指纹见vendor/python/PACKAGES.json。",
+    "clang-joint": "Clang/LLD 22.1.8、Clang-Wasm 0.3.0、WASI SDK/wasi-libc 与 browser_wasi_shim；来源与许可原文见 licenses/clang。"
   }
 }

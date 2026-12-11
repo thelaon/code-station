@@ -6,8 +6,8 @@ function prepareRecordBackup(input){
   function key(k){if(!existsKey(k))fail('题目不存在 '+k);}
   function fields(v,fn){Object.keys(v).forEach(function(k){key(k);fn(v[k],k);});}
   var d=JSON.parse(JSON.stringify(input),function(k,v){if(['__proto__','constructor','prototype'].indexOf(k)>=0)fail('不支持的字段');return v;});map(d,'根对象');
-  if(d.version!==2&&d.version!==1&&!(d.version===undefined&&d.wrong))fail('版本');
-  assertPackReferences(d);
+  if(d.version!==3&&d.version!==2&&d.version!==1&&!(d.version===undefined&&d.wrong))fail('版本');
+  assertPackReferences(d);if(d.version!==3&&([d.session].concat(d.exams||[])).some(ManualReview.has))fail('人工复核记录需要版本3备份');
   function review(r){map(r,'复习条目');['total','wrong','last','stage','iv','due'].forEach(function(k){number(r[k],'复习 '+k);});if(r.ivIdx!==undefined)number(r.ivIdx,'复习间隔',IVS.length-1);if(typeof r.master!=='boolean')fail('掌握标记');}
   var records=Object.assign({},REC);
   if(d.review!==undefined)fields(map(d.review,'复习档案'),function(r,k){review(r);records[k]=r;});
@@ -21,7 +21,8 @@ function prepareRecordBackup(input){
     number(s.startAt,'开始时间');number(s.elapsed,'累计用时');
     function order(list){if(!Array.isArray(list)||!list.length||list.length>10000)fail('题目顺序');var seen=Object.create(null);list.forEach(function(o){map(o,'题目顺序');var k=qid(o.pid,o.num);key(k);if(seen[k])fail('重复题目');seen[k]=true;var num=String(o.num);if(!!o.program!==/^p/.test(num)||!!o.blank!==/^b/.test(num)||!!o.fix!==/^x/.test(num))fail('题型与题号不一致');});}
     order(s.order);if(s.all!==undefined)order(s.all);
-    ['picks','reveal','bans','bsnap','fix','qtime','snap','programs','programSnaps','fixIO','exerciseResults'].forEach(function(k){if(s[k]===undefined)s[k]={};else map(s[k],'会话 '+k);});
+    var sessionKeys=new Set((s.all||s.order).map(function(o){return qid(o.pid,o.num);}));
+    ['picks','reveal','bans','bsnap','fix','qtime','snap','programs','programSnaps','fixIO','exerciseResults','exerciseReviewPending','exerciseReviews'].forEach(function(k){if(s[k]===undefined)s[k]={};else map(s[k],'会话 '+k);});
     fields(s.picks,function(v,k){var o=splitKey(k);if(!validChoicePick(findQ(o.pid,o.num),v))fail('选项');});
     fields(s.reveal,function(v){if(typeof v!=='boolean')fail('答案标记');});
     fields(s.bans,function(v){map(v,'填空输入');Object.keys(v).forEach(function(n){if(typeof v[n]!=='string'||v[n].length>65536)fail('填空输入');});});
@@ -29,7 +30,8 @@ function prepareRecordBackup(input){
     fields(s.fixIO,function(v){if(typeof v!=='string'||v.length>65536)fail('自测输入');});
     ['snap','programSnaps'].forEach(function(k){fields(s[k],function(v){if(v!==SNAP)review(v);});});
     fields(s.fix,function(v,k){map(v,'改错成绩');var o=splitKey(k),q=findF(o.pid,o.num);if(!q||!Number.isInteger(v.fixed)||v.fixed<0||v.fixed>q.errorCount||v.total!==q.errorCount||!Number.isFinite(v.score)||Math.abs(v.score-v.fixed*fixPer(q))>1e-6)fail('改错成绩');if(q.language==='python'){var r=s.exerciseResults[k];if(!r||typeof r.good!=='boolean'||v.fixed!==PythonExercises.credited(q,r))fail('Python 改错与运行记录不一致');}delete v.html;delete v.report;});
-    fields(s.exerciseResults,function(v,k){var o=splitKey(k),q=PythonExercises.question(o);map(v,'Python 题成绩');if(q&&!PythonLibraries.validRecord(q,v))fail('Python库或判分配置已改变');if(q&&q.grading==='parts'){if(!PythonPartRules.validResult(q,v))fail('Python 部分分记录');return;}if(!q||v.language!=='python'||v.grading!=='program'||typeof v.good!=='boolean'||typeof v.executed!=='boolean'||!Number.isInteger(v.passed)||v.passed<0||v.passed>q.tests.length||v.total!==q.tests.length||v.good!==(v.passed===v.total&&v.executed)||typeof v.message!=='string'||new TextEncoder().encode(v.message).length>4096)fail('Python 题成绩');});
+    ['exerciseReviewPending','exerciseReviews'].forEach(function(field){fields(s[field],function(v,k){var o=splitKey(k),q=PythonExercises.question(o);if(!sessionKeys.has(k)||!q||!ManualReviewRules.valid(q,v,ManualReview.value(s,o,q))||v.kind!==(field==='exerciseReviews'?'reviewed':'pending'))fail('人工复核记录无效或已过期');if(field==='exerciseReviewPending'&&(s.done||s.exerciseReviews[k]||s.exerciseResults[k]))fail('待复核与已有成绩冲突');if(field==='exerciseReviews'&&(s.kind!=='exam'||s.done)&&(!s.exerciseResults[k]||JSON.stringify(s.exerciseResults[k])!==JSON.stringify(v)))fail('复核决定缺少对应成绩');});});
+    fields(s.exerciseResults,function(v,k){if(v&&v.grading==='manual'){var o=splitKey(k),q=PythonExercises.question(o);if(!q||!ManualReviewRules.valid(q,v,ManualReview.value(s,o,q))||JSON.stringify(s.exerciseReviews[k])!==JSON.stringify(v))fail('人工成绩与复核决定不一致');return;}var o=splitKey(k),q=PythonExercises.question(o);map(v,'Python 题成绩');if(q&&!PythonLibraries.validRecord(q,v))fail('Python库或判分配置已改变');if(q&&q.grading==='parts'){if(!PythonPartRules.validResult(q,v))fail('Python 部分分记录');return;}if(!q||v.language!=='python'||v.grading!=='program'||typeof v.good!=='boolean'||typeof v.executed!=='boolean'||!Number.isInteger(v.passed)||v.passed<0||v.passed>q.tests.length||v.total!==q.tests.length||v.good!==(v.passed===v.total&&v.executed)||typeof v.message!=='string'||new TextEncoder().encode(v.message).length>4096)fail('Python 题成绩');});
     fields(s.programs,function(v,k){map(v,'编程成绩');var o=splitKey(k),q=findP(o.pid,o.num);if(q&&!PythonLibraries.validRecord(q,v))fail('Python库或判分配置已改变');if(!q||typeof v.good!=='boolean'||!Number.isInteger(v.passed)||!Number.isInteger(v.total)||v.passed<0||v.passed>v.total||v.total!==q.tests.length||v.good!==(v.passed===v.total)||v.score!==(v.good?programPoints(q):0)||typeof v.code!=='string')fail('编程成绩');});
     assertBlankSnapshots(s);if(s.kind==='exam'&&!validExam(s))fail('考试会话');return s;
   }

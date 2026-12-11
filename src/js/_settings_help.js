@@ -119,7 +119,7 @@ function appendProjectNotice(panel,project){
 function helpList(panel,items){var list=el('ul','guide-list');items.forEach(function(t){list.appendChild(el('li',null,t));});panel.appendChild(list);}
 function helpBlock(panel,title,text){panel.appendChild(el('h4',null,title));panel.appendChild(el('p',null,text));}
 function openHelp(initial){
-  var M=categoryDialog('使用说明','v0.3.0 · 从题库导入、C / Python 作答到文件题与备份。','guide',[['start','快速开始'],['questions','题型与提交'],['exam','模拟考试'],['review','复习与统计'],['data','题库与备份'],['keys','操作与快捷键'],['python','Python 与离线库'],['files','文件题与路径'],['issues','常见问题']]);
+  var M=categoryDialog('使用说明','v0.4.1 · 从题库导入、C / Python 作答到文件题与备份。','guide',[['start','快速开始'],['questions','题型与提交'],['exam','模拟考试'],['review','复习与统计'],['data','题库与备份'],['keys','操作与快捷键'],['python','Python 与离线库'],['files','文件题与路径'],['issues','常见问题']]);
   var p=M.panels[0];p.appendChild(el('h3',null,'欢迎来到代码航站'));
   p.appendChild(el('p','guide-lead','导入题包后，就可以在浏览器中离线练习。'));
   var steps=el('ol','guide-steps');[['导入题库','在“题库管理”中选择本地 JSON。检查通过后，点“审阅题目”核对或修改内容。导入后仍可打开审阅。'],['选择练习','选择试卷后，可进行整卷练习、题型专练或模拟考试。题型、题量和满分以当前试卷显示为准。'],['作答与回顾','题型专练提交后就能看到结果；整卷练习按所选方式批改。选择交卷后批改或模拟考试时，交卷后再看成绩与解析。'],['保存自己的记录','浏览器会自动保存当前进度。换设备、清理浏览器或升级前，请分别备份题库、学习记录和需要保留的代码草稿。']].forEach(function(x){var li=el('li');li.appendChild(el('strong',null,x[0]));li.appendChild(el('p',null,x[1]));steps.appendChild(li);});p.appendChild(steps);
@@ -168,7 +168,7 @@ function openHelp(initial){
   helpBlock(p,'文件报错怎么查','找不到文件：核对名字、大小写、目录和映射开关；乱码：确认 UTF-8 或 GBK；输出正确仍失败：检查结果文件、完整内容、编码及是否同时要求控制台输出。素材缺失或路径配置错误需题包维护者修正，保留题号和完整报错。');
   helpBlock(p,'文件容量','Python 每点输入素材合计最多 1 MiB，输出文件合计采集最多 64 KiB；题包整体最多 2 MiB。C 文件题使用其既有文件规则和限额，不能套用 Python 的目录与容量。文件详情只展示大文件前 64 KiB，运行和判分仍使用完整内容。');
   p=M.panels[8];p.appendChild(el('h3',null,'遇到问题，先保留答案与记录'));
-  [['没有题目或旧记录','首次打开需导入 JSON；已有记录时，先确认原浏览器、原网址或文件位置，以及是否进入无痕模式。不要先清理浏览器数据。'],['导入检查不通过','按错误提示检查题包版本、题型、答案、测试点和容量。Word、PDF 先转换，ZIP 先解压；改扩展名不会完成转换。'],['Python 正在准备或提示缺库','等待本卷环境与库准备完成，准备阶段可取消。缺库先核对题包的库声明，当前不支持任意安装 pip 包。'],['程序超时或输出正确仍失败','停止后检查死循环、额外输入、过量输出及异常退出；再检查全部测试点、文件和修改规则，一个自测通过不等于整题通过。'],['批改失败或需要复核','环境故障按提示重试；参考程序或结果冲突先导出待复核答卷并保留题包，再联系题包维护者。不要清空数据来处理。'],['存储或升级异常','先导出题库、学习记录及代码；恢复页先保存故障备份。迁移时按题库、学习记录、草稿的顺序恢复，再核对成绩。'],['反馈问题','记录 v0.3.0、浏览器、操作步骤、题号和完整报错；可从设置的帮助与关于进入项目反馈。不要把私人题库或学习记录直接作为公开附件上传。']].forEach(function(x){helpBlock(p,x[0],x[1]);});
+  [['没有题目或旧记录','首次打开需导入 JSON；已有记录时，先确认原浏览器、原网址或文件位置，以及是否进入无痕模式。不要先清理浏览器数据。'],['导入检查不通过','按错误提示检查题包版本、题型、答案、测试点和容量。Word、PDF 先转换，ZIP 先解压；改扩展名不会完成转换。'],['Python 正在准备或提示缺库','等待本卷环境与库准备完成，准备阶段可取消。缺库先核对题包的库声明，当前不支持任意安装 pip 包。'],['程序超时或输出正确仍失败','停止后检查死循环、额外输入、过量输出及异常退出；再检查全部测试点、文件和修改规则，一个自测通过不等于整题通过。'],['批改失败或需要复核','环境故障按提示重试；参考程序或结果冲突先导出待复核答卷并保留题包，再联系题包维护者。不要清空数据来处理。'],['存储或升级异常','先导出题库、学习记录及代码；恢复页先保存故障备份。迁移时按题库、学习记录、草稿的顺序恢复，再核对成绩。'],['反馈问题','记录 v0.4.1、浏览器、操作步骤、题号和完整报错；可从设置的帮助与关于进入项目反馈。不要把私人题库或学习记录直接作为公开附件上传。']].forEach(function(x){helpBlock(p,x[0],x[1]);});
   p.appendChild(btn('查看备份与迁移',function(){M.select('data');}));
   var foot=el('div','category-foot');foot.appendChild(el('span',null,'随时从顶部“?”重新查阅'));foot.appendChild(btn('开始使用',function(){M.m.requestClose();},true));M.box.appendChild(foot);if(typeof initial==='string')M.select(initial);
 }

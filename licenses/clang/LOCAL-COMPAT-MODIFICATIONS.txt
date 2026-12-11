@@ -1,0 +1,22 @@
+Local browser-WASI compatibility changes, 2026-12-08/09.
+
+Base: WASI SDK33, wasi-libc 161b3195fc2558d2b1ba3eb9ffae3b2b47407623.
+Original licenses and musl COPYRIGHT remain applicable to their respective sources.
+
+signal.c adapts the pinned userspace signal emulator: signal/raise reject zero;
+raise returns EINVAL for an absent default handler instead of calling a null pointer.
+Explicitly registered in-range handlers remain supported. This does not implement
+operating-system asynchronous delivery or replace the upstream abort implementation.
+
+stdio.h retains the SDK33 ABI and other declarations. It provides TMP_MAX=10000,
+L_tmpnam=48 and removes the no-implementation deprecation attributes for tmpfile
+and tmpnam because this candidate supplies these two functions.
+
+temp-files.c adapts musl's exclusive-create, unlink, fdopen lifetime to public WASI
+interfaces. Names use WASI randomness plus a per-instance non-repeating counter.
+All files use the existing virtual /tmp mount and file quotas. tmpnam does not
+create or reserve the returned name. Weak definitions permit a student's strong
+compatibility definition to take precedence. See REPORT.md for tested scope.
+
+No original compiler or libc archive is overwritten; compatibility objects are
+built by the same embedded Clang and linked in the isolated candidate.

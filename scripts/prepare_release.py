@@ -42,6 +42,10 @@ def main():
     for name in ['LICENSE','LICENSE-SCOPE.md','COPYRIGHT.md']:user_files[name]=(ROOT/name).read_bytes()
     for name in ['TCC-COPYING.txt','WABT-LICENSE.txt','WABT-THIRD-PARTY-NOTICES.txt','LOCAL-MODIFICATIONS-NOTICE.txt','SOFTFLOAT-LICENSE.txt','PYODIDE-LICENSE.txt','PYTHON-LICENSE.txt','PYTHON-PACKAGES.txt','LIBLZMA-NOTICES.txt']:user_files['licenses/'+name]=(ROOT/'licenses'/name).read_bytes()
     user_files['PYTHON.md']=(ROOT/'docs/PYTHON.md').read_bytes()
+    for item in (ROOT/'licenses/clang').glob('*'):
+        if item.is_file():user_files['licenses/clang/'+item.name]=item.read_bytes()
+    for name in ['C-CAPABILITIES.md','PYTHON-NEXT.md','PYTHON-AST.md']:
+        user_files[name]=(ROOT/'docs'/name).read_bytes()
     demo={name:(ROOT/'examples/demo-bank'/name).read_bytes() for name in ['示例题库.json','README.md','LICENSE','参考答案.md','Python示例题库.json','Python示例说明.md','Python参考答案.md']}
     for name,data in demo.items():user_files['示例题包/'+name]=data
     for name,data in user_files.items():

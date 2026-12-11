@@ -100,6 +100,8 @@ function packReviewCases(parent,title,cases,outputKey){
     var row=packReviewSection(section,'第 '+(i+1)+' 组',cases.length>1);
     packReviewText(row,'输入',test,'stdin',2,true);
     packReviewText(row,'预期输出',test,outputKey,2,true);
+    if(test.outputCompare)row.appendChild(el('p','note',OutputComparisons.describe(test.outputCompare)));
+    (test.fileComparisons||[]).forEach(function(rule){row.appendChild(el('p','note','文件 '+rule.file+'：'+OutputComparisons.describe(rule)+' · '+rule.encoding));});
     (test.stdoutAlternatives||[]).forEach(function(value,index){
       packReviewText(row,'等价输出 '+(index+1),test.stdoutAlternatives,index,2,true);
     });
@@ -115,10 +117,12 @@ function packReviewQuestion(parent,paper,q){
   }
   if(q.title!==undefined)packReviewText(parent,'题目标题',q,'title');
   packReviewText(parent,'题干',q,'stem',4);
+  if(q.structureRule)parent.appendChild(el('p','note','AST结构要求：保持语句起始行及嵌套布局，不增删或移动语句；仍需通过功能测试。'));
   packReviewImages(parent,q.images);
   if(q.options)packReviewChoices(parent,q);
   if(q.code!==undefined)packReviewText(parent,'题目代码',q,'code',9,true);
   if(q.blanks)packReviewBlanks(parent,q);
+  if(q.type==='code_blank'&&q.language==='python')packReviewCases(parent,'公开用例',q.tests,'stdout');
   if(q.type==='fix'){
     var faults=packReviewSection(parent,'参考改法');
     q.faults.forEach(function(fault,i){
@@ -132,7 +136,7 @@ function packReviewQuestion(parent,paper,q){
         packReviewText(row,'等价改法 '+(j+1),a,'code',0,true);
       });
     });
-    packReviewCases(parent,'改错测试',q.tests,'expect');
+    packReviewCases(parent,'改错测试',q.tests,q.language==='python'?'stdout':'expect');
   }
   if(q.type==='program'){
     packReviewText(parent,'输入说明',q,'input',2);

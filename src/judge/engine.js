@@ -106,7 +106,7 @@
       result.L2.verdict = 'tool';
       result.L2.reason = unjudgeable.reason;
     }
-    if (result.L2.libcGaps.length) {
+    if (result.L2.libcGaps.length && env.engine !== 'clang') {
       result.warnings.push('源码用到了 ' + result.L2.libcGaps.join('、') +
         '，这些函数在 TCC 侧要么缺失、要么需要显式声明，判分前请留意。');
     }

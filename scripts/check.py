@@ -47,8 +47,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix='syntax-',dir=p.parent) as temp:
         count=0
         for i,m in enumerate(re.finditer(r'<script\b([^>]*)>(.*?)</script\s*>',html,re.S|re.I)):
-            if 'application/json' in m[1] or re.search(r'id="res-(tcc|libc|py-(?:wasm|stdlib|lock|loader|factory|addon-[a-z0-9-]+|database-checker))"',m[1]):continue
-            f=Path(temp)/('block-'+str(i)+'.js');f.write_text(m[2],encoding='utf-8');r=subprocess.run([args.node,'--check',str(f)],capture_output=True,text=True,encoding='utf-8',errors='replace')
+            clang_id=re.search(r'id="(cq-clang-[^"]+)"',m[1])
+            if clang_id and clang_id[1]=='cq-clang-assets':
+                assets=json.loads(m[2]);check('clang-assets-integrity',bool(assets) and all(hashlib.sha256(base64.b64decode(a['base64'])).hexdigest()==a['sha256'] for a in assets));continue
+            source=base64.b64decode(m[2],validate=True).decode('utf8') if clang_id else m[2]
+            if 'application/json' in m[1] or re.search(r'id="res-(tcc|libc|py-(?:wasm|stdlib|lock|loader|factory|addon-[a-z0-9-]+|database-checker|structure-checker))"',m[1]):continue
+            f=Path(temp)/('block-'+str(i)+'.js');f.write_text(source,encoding='utf-8');r=subprocess.run([args.node,'--check',str(f)],capture_output=True,text=True,encoding='utf-8',errors='replace')
             if r.returncode:raise ValueError(r.stderr)
             count+=1
         check('javascript-and-workers-syntax',count>=8)

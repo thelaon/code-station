@@ -98,6 +98,7 @@ var FixEngine = (function(){
   }
 
   function resetUserData(){
+    if(window.ClangFixJudge)window.ClangFixJudge.cancelAll();
     st.epoch++;
     clearTimeout(st.saveTimer); clearTimeout(st.ioTimer); clearInterval(st.initTick);
     st.saveTimer = st.ioTimer = st.initTick = null;
@@ -314,6 +315,8 @@ var FixEngine = (function(){
 
   
   function ask(msg, budget, onTick, onDead){
+    if(window.ClangFixJudge&&(!window.CEnvironment||CEnvironment.current().engine!=='tcc'))return window.ClangFixJudge.ask(msg,budget,onTick);
+
     var epoch = st.epoch;
     return startWorker(onTick).then(function(w){
       if(epoch !== st.epoch) throw new Error('学习数据已清空');
@@ -1057,7 +1060,7 @@ var FixEngine = (function(){
         repCard.innerHTML = ''; repCard.appendChild(rep);
         SESSION().fix = SESSION().fix || {};
         SESSION().fix[kk] = { fixed: r.fixed, total: r.total, score: r.score,
-                            tle: !!r.tle, report: r, at: Date.now() };
+                            tle: !!r.tle, report: r, engine:r.engine||'tcc', languageMode:r.languageMode||'legacy', at: Date.now() };
         
         scheduleAfter(cur.pid, 'x' + fnum, r.fixed >= r.total);
         bumpDaily();
@@ -1147,9 +1150,9 @@ var FixEngine = (function(){
     render: function(cur, fq){
       return renderShell(cur, fq, function(){ return renderFixCard(cur, fq); });
     },
-    preload: function(){ return startWorker().then(function(){ return true; },
+    preload: function(){ if(window.ClangFixJudge)return Promise.resolve(true);return startWorker().then(function(){ return true; },
                                                    function(e){ return String(e.message || e); }); },
-    state: function(){ return { ready: st.ready, hasWorker: !!st.worker, err: st.initErr }; },
+    state: function(){ if(window.ClangFixJudge)return window.ClangFixJudge.state();return { ready: st.ready, hasWorker: !!st.worker, err: st.initErr }; },
     takePending: takePending,
     resetUserData: resetUserData,
     pendingCount: function(){ return Object.keys(st.pending).length; },

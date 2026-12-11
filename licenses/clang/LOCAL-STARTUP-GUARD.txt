@@ -1,0 +1,1 @@
+Local resource preparation guard, 2026-12-10. Pending resource preparation is registered in the same close/timeout cancellation table. Late Blob results cannot initialize or overwrite a later worker. Existing 20-second startup deadline is unchanged; page errors distinguish resource preparation and runtime initialization. Compiler/stdlib worker unchanged.

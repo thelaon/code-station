@@ -1,0 +1,21 @@
+Local process/locale compatibility changes, 2026-12-10.
+Base: WASI SDK33 / wasi-libc 161b3195fc2558d2b1ba3eb9ffae3b2b47407623.
+
+system(NULL) reports that no command processor is available. Non-NULL requests
+return -1 with ENOSYS; no command is executed and no success is fabricated.
+
+abort delivers the registered SIGABRT handler once, resetting it to the default
+before delivery to avoid recursive handler loops. If it returns or is ignored,
+abort traps. Handler non-local escape is permitted; re-registration is needed
+for another handler delivery. Fatal defaults for other signals trap directly
+instead of accidentally invoking a SIGABRT handler through abort.
+No normal-exit cleanup/stdio flushing or OS asynchronous signal delivery is added.
+
+setlocale is wrapped, preserving the original implementation and data. Only
+actual builtin C/POSIX/C.UTF-8 locales (plus C.utf8 alias) and valid query strings
+are accepted. Empty-name environment selection is validated atomically before
+delegation. Unknown names fail instead of advertising a nonexistent locale.
+Full external locale catalogs and newlocale/uselocale policy are not added.
+
+Prior copyright notices and licenses remain in force. The original SDK archives
+are unchanged. Compatibility objects are compiled by the same embedded Clang.

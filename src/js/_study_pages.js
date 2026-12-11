@@ -7,7 +7,7 @@ function validExamRecord(s){
   function map(x){return !!x && typeof x==='object' && !Array.isArray(x);}
   if(!map(s.bsnap) || !map(s.fix) || !map(s.reveal) || !map(s.qtime)) return false;
   return s.order.every(function(o){
-    var k=qid(o.pid,o.num), time=s.qtime[k];
+    var k=qid(o.pid,o.num), time=s.qtime[k];var mr=(s.exerciseResults||{})[k];if(mr&&mr.grading==='manual'){var mq=o.blank?findB(o.pid,Number(String(o.num).replace(/^b/,''))):o.fix?findF(o.pid,o.num):null;if(!mq||!ManualReviewRules.valid(mq,mr,ManualReview.value(s,o,mq))||JSON.stringify((s.exerciseReviews||{})[k])!==JSON.stringify(mr)||(o.blank?s.bsnap[k]!==mr.credited:!s.fix[fxid(o.pid,o.num)]||s.fix[fxid(o.pid,o.num)].fixed!==mr.credited))return false;}
     if(time!==undefined && (!Number.isFinite(time) || time<0)) return false;
     if(o.program){var pr=programVerdict(s,o),pq=findP(o.pid,o.num);return pr===null||!!pq&&map(pr)&&typeof pr.good==='boolean'&&Number.isInteger(pr.passed)&&pr.passed>=0&&pr.passed<=pr.total&&pr.total===pq.tests.length&&pr.good===(pr.passed===pr.total)&&pr.score===(pr.good?programPoints(pq):0)&&typeof pr.code==='string';}
     if(o.blank){

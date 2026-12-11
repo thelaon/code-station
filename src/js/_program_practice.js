@@ -83,7 +83,7 @@ async function gradeDeferredPrograms(owner){
     var response=await CQuizProgrammingRuntime.execute(request),result=ProgrammingPage.inspectResponse(request,response);
     if(result.status==='tool_error'||result.items.some(function(item){return item.kind==='tool_error';}))throw new Error(result.diagnostics||'运行环境暂时不可用');
     var good=result.status==='completed'&&result.total>0&&result.passed===result.total;
-    var verdict={language:q.language||'c',runtime:q.language==='python'?'Pyodide 0.29.3 / CPython 3.13.2':'C',good:good,passed:result.passed,total:result.total,score:good?programPoints(q):0,code:code,at:Date.now()};
+    var verdict={language:q.language||'c',runtime:q.language==='python'?'Pyodide 0.29.3 / CPython 3.13.2':JSON.stringify(CEnvironment.current()),good:good,passed:result.passed,total:result.total,score:good?programPoints(q):0,code:code,at:Date.now()};
     PythonLibraries.stamp(q,verdict);
     if(result.status==='compile_error')verdict.compileError=true;
     var timeoutCount=result.items.filter(function(item){return item.kind==='timeout';}).length;
@@ -109,7 +109,7 @@ function recordProgramAttempt(cur,q,event,owner){
   if(!Object.prototype.hasOwnProperty.call(owner.programSnaps,key))owner.programSnaps[key]=snapOf(key);
   else restoreSnap(key,JSON.parse(JSON.stringify(owner.programSnaps[key])));
   owner.programs=owner.programs||{};
-  owner.programs[key]={language:q.language||'c',runtime:q.language==='python'?'Pyodide 0.29.3 / CPython 3.13.2':'C',good:good,passed:result.passed,total:result.total,score:good?programPoints(q):0,code:event.request.code,at:Date.now()};
+  owner.programs[key]={language:q.language||'c',runtime:q.language==='python'?'Pyodide 0.29.3 / CPython 3.13.2':JSON.stringify(CEnvironment.current()),good:good,passed:result.passed,total:result.total,score:good?programPoints(q):0,code:event.request.code,at:Date.now()};
   PythonLibraries.stamp(q,owner.programs[key]);
   scheduleAfter(cur.pid,cur.num,good);if(!old)bumpDaily();save(LSKEY.session,owner);refreshProgress();queueAutoNext(cur,good);
 }

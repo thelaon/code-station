@@ -52,3 +52,7 @@ v0.2.3 的 TCC/libc 沿用 44670/tcc-wasm 固定上游并附本地修改，运�
 
 
 2026-11-23，运行库修复超大分配尺寸取整回绕，并将堆内存按 16 字节对齐。TCC SHA-256 为 f4ce6a9d3d046772baa319becc8143654a995c754f41945422516c96b0af2126，libc SHA-256 为 ecf1b905780caa41db16bb67f43d16268fb01e877da5f6f5ee934bb2b43e1d6a。对应源码内的 patches/allocator-boundaries-2026-11-23.patch 和 tests/allocator-boundaries.json 记录修复与边界用例。
+
+## v0.4.1 Clang修订
+
+vendor/clang/implementation-source 保存本地兼容、stdio、启动与恢复修改源码；licenses/clang/LOCAL-*.txt 保留来源及修改说明。这些是本地实现源码，不是完整上游工具链独立重建包。固定工具链继续沿用原有来源与许可。Worker SHA-256：b8bc1acaf335f679d938f667ad5ce5639974efdf17c0a7ec9112048b93f0ec69。

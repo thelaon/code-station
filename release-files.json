@@ -65,7 +65,20 @@
     "scripts/test_python_exercises.cjs",
     "scripts/test_python_parts.cjs",
     "scripts/test_python_libraries.cjs",
-    "scripts/test_python_demo.cjs"
+    "scripts/test_python_demo.cjs",
+    "scripts/test_output_comparisons.cjs",
+    "scripts/test_output_oracle.py",
+    "scripts/test_python_comparisons.cjs",
+    "scripts/test_manual_rules.cjs",
+    "scripts/test_python_manual_review.cjs",
+    "scripts/test_python_text_conditions.cjs",
+    "scripts/test_python_text_conditions_ui.cjs",
+    "docs/PYTHON-NEXT.md",
+    "scripts/test_python_structure.cjs",
+    "docs/PYTHON-AST.md",
+    "docs/RELEASE-NOTES-v0.3.1.md",
+    "docs/RELEASE-NOTES-v0.4.1.md",
+    "docs/C-CAPABILITIES.md"
   ],
   "excluded": [
     ".git",

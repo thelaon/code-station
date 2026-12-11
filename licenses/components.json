@@ -11,7 +11,7 @@
       "files": [
         "vendor/c-runtime/tcc.wasm"
       ],
-      "purpose": "在本机浏览器中编译 C 程序。",
+      "purpose": "仅用于恢复旧版本未完成的C考试；新试卷使用Clang。",
       "source": "上游固定提交、README 和 COPYING 已在线核对。对应源码包在隔离目录经 GCC → TCC → WAT → WABT 重建，与当前二进制逐字节一致。保留源文件自身的许可及例外。 2 MiB 应用栈与下界检查的修改记录见 evidence/app-stack-revision.json。 wasm32 变长数组修改见 evidence/vla-printf-revision.json。 本轮修改记录见 evidence/runtime-audit.json。 2026-11-22 修复符号合并后的 Wasm 地址引用重编号；见 evidence/symbol-remap-2026-11-22.json。 2026-11-23 运行库修复分配大小溢出并提供 16 字节堆对齐。",
       "version": "44670/tcc-wasm @ 8bff9fbc019a3008395eec4cda6e90752fb88ed9，加本地修改（配置字符串 0.9.28rc）",
       "pending": "对应源码包已补齐文件内修改标记、已查证批次日期与本次整理日期；ANNOTATIONS.json可核对标记前后指纹。未伪造逐行历史编辑日，原许可证与例外保持。"
@@ -110,6 +110,21 @@
       "source": "Fixed upstream wheels and classic jieba files; package provenance and wheel metadata recorded under vendor/python.",
       "version": "Pyodide 0.29.3 ABI; fixed package versions",
       "pending": "本地开发接入，未发布；功能范围见Python能力说明。"
+    },
+    {
+      "id": "clang-joint",
+      "name": "Clang / LLD 22.1.8 与 WASI 浏览器运行组件",
+      "license": "各组件分别适用 Apache-2.0 WITH LLVM-exception、MIT、BSD 等；见随附原文",
+      "files": [
+        "vendor/clang/cq-clang-bundle.js",
+        "vendor/clang/cq-clang-assets.json",
+        "vendor/clang/cq-clang-encoding.js",
+        "vendor/clang/cq-clang-worker.js"
+      ],
+      "purpose": "新建C试卷的编程、改错编译与运行。",
+      "source": "固定Clang工具链与v0.4.1本地修订；见licenses/clang及vendor/clang/implementation-source。",
+      "version": "Clang 22.1.8 / Clang-Wasm 0.3.0",
+      "pending": "以本次最终联合验收为准。"
     }
   ]
 }

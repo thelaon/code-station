@@ -1,0 +1,1 @@
+Local failure path audit, 2026-12-11. QA execution uses the same pending-request lifecycle as initialization; Worker/transport failures are tool errors, watchdog expiration is timeout. Explicit close settles execution immediately. Malformed messages close the corresponding instance. No compiler/library or timeout-budget change.

@@ -190,6 +190,7 @@ var CQuizPythonRuntime=(function(){
       var libraries=PythonLibraries.normalize(request.pythonLibraries);if(request.pythonLibraries!==undefined)response.environmentId=PythonLibraries.environment(libraries);
       var ids=new Set();request.tests.forEach(function(t){
         if(!t||typeof t.id!=='string'||ids.has(t.id)||typeof t.stdin!=='string'||encoder.encode(t.stdin).length>16384)throw new Error('Python 测试点格式不支持或输入超限');
+        OutputComparisons.validateTest(t);
         if(t.fileProtocol===4&&request.pythonLibraries===undefined)throw new Error('新版文件协议需要显式Python库声明，请使用版本5题包');
         var files=StudyPackSchema.testFiles(t.inputFiles,t.expectedFiles,'python',t.fileProtocol,t.windowsPaths);
         if(t.fileProtocol>=2&&!files.inputFiles&&!files.outputFiles)throw new Error('文件协议2需要输入或输出文件');

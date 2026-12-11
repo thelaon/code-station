@@ -1,12 +1,16 @@
+> 版本8 Python改错的显式AST规则见 [PYTHON-AST.md](docs/PYTHON-AST.md)，已随本版接入。
+
+> 本目录为 v0.4.1 之后的未发布 Python 开发副本：支持版本6输出比较/条件及版本7显式人工复核。页面沿用 v0.4.1 版本标签，以构建编号和 SHA256 识别本候选。详见 [新增能力与复验](docs/PYTHON-NEXT.md)。
+
 # 代码航站 · Code Station
 
 离线运行的编程练习工具。支持导入题包、练习、模拟考试、复习、统计和本机 C、Python 程序运行，无需账号、服务器或模型 API。
 
 ## 下载与使用
 
-当前版本为 **v0.3.0**，支持 C、Python 练习与考试。完整操作见 [使用说明](docs/发行版使用说明.md)，包括文件题路径、判分、考试恢复与备份迁移；Python 详细范围见 [Python 说明](docs/PYTHON.md)，本次变化见 [v0.3.0 更新说明](docs/RELEASE-NOTES-v0.3.0.md)。
+当前本地集成版本为 **v0.4.1**，支持 C、Python 练习与考试。完整操作见 [使用说明](docs/发行版使用说明.md)，包括文件题路径、判分、考试恢复与备份迁移；Python 详细范围见 [Python 说明](docs/PYTHON.md)，本次本地集成变化见 [v0.4.1 说明](docs/RELEASE-NOTES-v0.4.1.md)。
 
-1. 解压 v0.3.0 发行包。历史公开版本及后续更新见 [GitHub Releases](https://github.com/thelaon/code-station/releases)。
+1. 解压 v0.4.1 发行包。历史公开版本及后续更新见 [GitHub Releases](https://github.com/thelaon/code-station/releases)。
 2. 双击“代码航站.html”。在「题库管理」中选择 JSON 题包，审阅后确认导入。
 3. 可先导入随附“示例题包/示例题库.json”，或“示例题包/Python示例题库.json”体验；顶部“?”提供完整说明。
 
@@ -21,7 +25,7 @@
 
 数据保存在当前浏览器。题库、学习记录、代码草稿需要分别备份；恢复时先恢复题库。升级保留数据，移动HTML、换浏览器或清理浏览器数据前请先备份。复制HTML不会带走浏览器记录。
 
-[使用说明](docs/发行版使用说明.md) · [v0.3.0 更新说明](docs/RELEASE-NOTES-v0.3.0.md)
+[使用说明](docs/发行版使用说明.md) · [v0.4.1 更新说明](docs/RELEASE-NOTES-v0.4.1.md)
 
 ## 从源码构建
 

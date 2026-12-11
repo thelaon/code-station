@@ -1457,7 +1457,7 @@ function startDeferredPaper(pid){
   if(SESSION&&!SESSION.done&&!confirm('开始整卷练习会替换当前未完成的练习，已产生的记录仍保留。继续吗？'))return;
   var order=practiceOrder(pid);if(!order.length)return;
   SESSION=newSession(pid+' · 整卷',order,'exam');BLANKS=null;SESSION.bans={};
-  SESSION.exam={paper:pid,untimed:true,minutes:0,deadline:null,codes:{},flags:{}};go2practice();
+  SESSION.exam={cEnvironment:window.CEnvironment?CEnvironment.selected():null,paper:pid,untimed:true,minutes:0,deadline:null,codes:{},flags:{}};go2practice();
 }
 function validExam(s){
   function map(v){return !!v && typeof v==='object' && !Array.isArray(v);}
@@ -1483,7 +1483,7 @@ function startExam(pid, minutes){
   var order=practiceOrder(pid); if(!order.length) return;
   SESSION=newSession(pid+' · 模拟考试',order,'exam'); BLANKS=null;
   SESSION.bans={};
-  SESSION.exam={paper:pid,minutes:minutes,deadline:SESSION.startAt+minutes*60000,codes:{},flags:{},includesProgramming:true};
+  SESSION.exam={cEnvironment:window.CEnvironment?CEnvironment.selected():null,paper:pid,minutes:minutes,deadline:SESSION.startAt+minutes*60000,codes:{},flags:{},includesProgramming:true};
   armExam(); go2practice();
 }
 function timedExamAwaitingGrade(s){
@@ -2136,6 +2136,7 @@ function renderPracticeShell(main, side, opt){
   bf.classList.add('practice-finish');
   if(isExam())finish.classList.add('exam-finish-group');
   finish.appendChild(bf);
+  if(isExam()&&!st.done)Object.keys(st.exerciseReviewPending||{}).forEach(function(key){var o=st.order.find(function(o){return qid(o.pid,o.num)===key;});if(o){var q=PythonExercises.question(o);if(q)ManualReview.mount(st,o,q,finish);}});
   if(isExam()&&!st.done&&st.exam.reviewRequired){finish.appendChild(btn('导出待复核答卷',exportData));finish.appendChild(el('p','note','需要复核：'+st.exam.reviewMessage+'。答卷保留，未生成成绩；可导出后放弃本场。'));}
   if(isExam()&&!st.done&&(!timedExamAwaitingGrade(st)||st.exam.reviewRequired)){var abandon=btn(isTimedExam()?'放弃考试':'放弃试卷',abandonExam);abandon.classList.add('exam-abandon');finish.insertBefore(abandon,bf);}
 
@@ -2806,6 +2807,7 @@ function renderResult(){
   var tbody = el('tbody');
   report.order.forEach(function(o, i){
     var kk = qid(o.pid, o.num);
+    var human=(report.exerciseResults||{})[kk];human=human&&human.grading==='manual'?human:null;
     if(o.blank){
       
       var bq = findB(o.pid, parseInt(String(o.num).slice(1),10));
@@ -2814,7 +2816,7 @@ function renderResult(){
       var got = sessionBlankGot(o, kk,report);
       var trb = el('tr','clickable');
       trb.appendChild(el('td', null, (samePaper ? '' : o.pid + ' ') + qLabel(o)));
-      trb.appendChild(el('td', null, got === null ? (isExam(report) ? '未答' : '未提交') : got < 0 ? '看了答案' :
+      trb.appendChild(el('td', null, human?'人工复核 · '+fmtScore(human.credited*bq.per)+' 分':got === null ? (isExam(report) ? '未答' : '未提交') : got < 0 ? '看了答案' :
         got + ' / ' + bq.blankNums.length + ' 空'));
       var mine = el('td');
       mine.textContent = bq.blankNums.map(function(n){
@@ -2852,7 +2854,7 @@ function renderResult(){
       var fr = report.fix && report.fix[fxid(o.pid, o.num)];
       var trf = el('tr','clickable');
       trf.appendChild(el('td', null, (samePaper ? '' : o.pid + ' ') + qLabel(o)));
-      trf.appendChild(el('td', null, fr ? fmtScore(fr.score || 0) + ' 分' : (isExam(report) ? '未答' : '未提交')));
+      trf.appendChild(el('td', null, fr ? (human?'人工复核 · ':'')+fmtScore(fr.score || 0) + ' 分' : (isExam(report) ? '未答' : '未提交')));
       trf.appendChild(el('td', null, fr ? '修正 ' + fr.fixed + ' / ' + fr.total + ' 处' : '—'));
       trf.appendChild(el('td', null, '满分 ' + fmtScore(fixScoreOf(fq)) + ' 分'));
       var rf = REC[kk];
@@ -2989,7 +2991,7 @@ function exportData(){
     if(!r.master) mirror[k] = {n:r.wrong, ts:r.last};
   });
   var data = {
-    version:2, exportedAt:new Date().toISOString(),
+    version:([SESSION].concat(EXAMS)).some(ManualReview.has)?3:2, exportedAt:new Date().toISOString(),
     review:REC, wrong:mirror, marks:MARKS, stats:STATS, set:SET, session:SESSION, exams:EXAMS,
     
     summary:{

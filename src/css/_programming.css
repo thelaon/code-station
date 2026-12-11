@@ -55,3 +55,10 @@ html[data-ui-style="nasa"] .program-sidebar{background:var(--ns-head);border-top
 @media(max-width:500px){.program-head{gap:12px}.program-head h2{font-size:1.6em}.program-head p{font-size:.86em}.program-art{width:70px;min-height:70px;box-shadow:4px 4px 0 var(--bg)}.program-art span{font-size:21px}.program-editor{height:380px}html[data-ui-style="nasa"] .program-head{padding:18px}.program-lines{width:3.8em;padding-left:4px;padding-right:7px}}
 
 .program-problem-details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.program-problem-details>summary{cursor:pointer;font-weight:600}
+/* Explicit human review keeps long evidence readable on narrow screens. */
+.manual-review > label{display:grid;gap:6px;margin:12px 0;min-width:0}
+.manual-review > label > input,.manual-review > label > textarea{box-sizing:border-box;width:100%;min-width:0;padding:8px;border:1px solid var(--line,#cbd5e1);border-radius:6px;font:inherit;background:var(--panel);color:var(--ink)}
+.manual-review > label > textarea{min-height:100px;resize:vertical}
+.manual-review fieldset{min-width:0;margin:12px 0;border:1px solid var(--line,#cbd5e1);border-radius:6px}
+.manual-review fieldset label{display:flex;align-items:center;gap:8px;margin:8px 0}
+.manual-review fieldset input{order:-1;flex:none;margin:0}

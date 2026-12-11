@@ -38,7 +38,7 @@ if(typeof module==='object'&&module.exports)module.exports=PythonPartRules;
 var PythonParts=(function(){
   'use strict';
   var controllers=new Map(),proofs=new Map(),sequence=0,stats={hits:0,misses:0};
-  function review(message){var e=new Error(message);e.name='ExerciseReviewError';return e;}
+  function review(message,code,detail){var e=new Error(message);e.name='ExerciseReviewError';e.reviewCode=code||'other';e.reviewDetail=detail||'';return e;}
   function cancel(id){var c=controllers.get(id);if(c)c.abort();}
   async function proofKey(q,reference){
     if(typeof crypto==='undefined'||!crypto.subtle)return null;
@@ -55,6 +55,7 @@ var PythonParts=(function(){
     PythonLibraries.stamp(q,report);
     async function verify(code,fresh){
       check();if(!fresh&&memo.has(code))return memo.get(code);
+      if(q.structureRule){var structure=await PythonStructure.inspect(q,code,plan.referenceCode,id,signal);check();if(structure.kind!=='pass')return {good:false,passed:0,message:structure.message,attempted:0};}
       var result={good:true,passed:0,message:'',attempted:0};
       for(var t of q.tests){
         check();if(evaluations>=24)throw review('本题超过部分分的验证次数限制，请复核题包');evaluations++;result.attempted++;
@@ -70,23 +71,24 @@ var PythonParts=(function(){
     }
     try{
       if(!n||n>8||!q.tests.length||q.tests.length>8||(n+2)*q.tests.length>24||typeof q.rubricId!=='string')throw review('部分分题包的规模或评分版本不符合要求');
+      if(q.structureRule){var structure=await PythonStructure.inspect(q,plan.wholeCode,plan.referenceCode,id,signal);check();if(structure.kind==='rule_fail'){report.partResults=plan.units.map(function(u){return {id:u.id,good:false,basis:'rule',note:'AST语句布局不符'};});return finish(structure.message+'；学生程序未运行，0分');}}
       var key=await proofKey(q,plan.referenceCode);check();
       if(key&&proofs.has(key)){stats.hits++;reference={good:true,passed:q.tests.length};proofs.delete(key);proofs.set(key,true);}
-      else{stats.misses++;reference=await verify(plan.referenceCode,false);if(!reference.good)throw review('题包参考程序未通过测试，请复核参考答案和预期结果；本次未计分');if(key){proofs.set(key,true);if(proofs.size>8)proofs.delete(proofs.keys().next().value);}}
+      else{stats.misses++;reference=await verify(plan.referenceCode,false);if(!reference.good)throw review('题包参考程序未通过测试，请复核参考答案和预期结果；本次未计分','reference_invalid',reference.message);if(key){proofs.set(key,true);if(proofs.size>8)proofs.delete(proofs.keys().next().value);}}
       report.referenceVerified=true;
       if(plan.globalErrors.length){report.partResults=plan.units.map(function(u){return {id:u.id,good:false,basis:'rule',note:'修改范围或代码容量不符合要求'};});return finish('学生程序未运行：'+plan.globalErrors.join('；'));}
       var whole=null;
       if(plan.units.every(function(u){return u.valid;})){
         whole=await verify(plan.wholeCode,true);report.executed=true;report.passed=whole.passed;
         if(whole.good){report.partResults=plan.units.map(function(u){return {id:u.id,good:true,basis:'whole',note:''};});return finish('完整程序通过全部用例。');}
-        if(plan.wholeCode===plan.referenceCode){if(key)proofs.delete(key);throw review('同一参考程序出现不一致结果，请复核用例的确定性；本次未计分');}
+        if(plan.wholeCode===plan.referenceCode){if(key)proofs.delete(key);throw review('同一参考程序出现不一致结果，请复核用例的确定性；本次未计分','inconsistent_reference',whole.message);}
       }
       for(var u of plan.units){
         check();if(!u.valid){report.partResults.push({id:u.id,good:false,basis:'rule',note:u.note});continue;}
         var r=u.code===plan.referenceCode?reference:await verify(u.code,false);
         report.partResults.push({id:u.id,good:r.good,basis:'reference',note:r.good?'其他部分补齐后通过':'其他部分补齐后仍未通过'});
       }
-      if(report.partResults.every(function(p){return p.good;}))throw review('逐项验证与完整程序结果有冲突，需要复核；本次未自动计分');
+      if(report.partResults.every(function(p){return p.good;}))throw review('逐项验证与完整程序结果有冲突，需要复核；本次未自动计分','conflict',whole&&whole.message);
       return finish(whole?'完整程序未通过：\n'+whole.message:'未执行未填完整或缺少标记的整段程序；其余部分已单独验证。');
     }catch(e){if(expired)throw review('本题部分分验证已超过120秒，未计分；请复核测试点规模或稍后重试');throw e;}
     finally{clearTimeout(timer);controllers.delete(id);}
